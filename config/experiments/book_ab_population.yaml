@@ -1,0 +1,28 @@
+# A/B/C/D test on a population: which version of the same book offer sells best?
+name: book_ab_population
+decision: book_purchase
+days: 14
+replicates: 1
+audience:
+  population:
+    n: 1000
+    filter: {reading_habit: [Rarely, Weekly, Daily]}    # people who read at least sometimes
+item:
+  format: Paperback
+  genre: Thriller
+  author_fame: Unknown
+  price: 12.99
+  rating_stars: 4.1
+  review_count: 50-500
+offer:
+  shown_during_categories: [phone_apps, shopping, media_screen]
+  show_prob: 0.08
+  max_per_day: 1
+  stop_after_purchase: true
+control: A
+arms:
+  A: {}                                                   # control: the base item
+  B: {price: 8.99, condition: Used - good}                # cheaper used copy
+  C: {author_fame: Famous, bestseller_badge: "Yes", review_count: 5k+}   # star author + social proof
+  D: {list_price: 18.99, discount_badge: 25% off, urgency: Limited-time deal}   # same price, framed as a deal
+segments: [price_sensitivity, frugality, shopping_style, age_bracket]

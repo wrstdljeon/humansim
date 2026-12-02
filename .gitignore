@@ -1,0 +1,8 @@
+data/
+output/
+cache/
+runs/
+__pycache__/
+*.pyc
+.env
+.DS_Store

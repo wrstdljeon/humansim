@@ -1,0 +1,90 @@
+# =====================================================================
+# APP RULEBOOK: CaloriePeek-style calorie app (in-app behavior only).
+#
+# Every number has the same shape:
+#     {value: <number>, low: <number>, high: <number>, source: guess|llm|data, n: <observations>}
+#   value       what the simulator uses
+#   low, high   a 90% range: how unsure we are (wider = easier for real data to override)
+#   source      where the number came from:
+#                 guess = hand-set starting point (this file)
+#                 llm   = filled in by `python llm_priors.py` (asks the AI once)
+#                 data  = fixed by `python calibrate.py` from your real event log
+#   n           how many real observations backed it (data only)
+#
+# Pipeline (one line): let the AI fill in the rulebook once, then fix it with real users.
+#   python llm_priors.py  --app config/apps/caloriepeek.yaml      -> caloriepeek.ai.yaml
+#   python calibrate.py   --app config/apps/caloriepeek.ai.yaml --events <log.csv>
+#                                                                  -> caloriepeek.calibrated.yaml
+#
+# Times are in SECONDS. Screen names should match the names your app logs.
+# =====================================================================
+
+app: caloriepeek
+description: "AI photo calorie tracker. Free trial for manual logging; photo logging needs Pro."
+
+price: 4.99                 # monthly list price the paywall shows (experiments can override)
+reference_price: 4.99       # price the paywall numbers below are stated at
+trial_days: 3               # days 0..trial_days-1 are the free trial; after that logging is blocked
+
+screens:
+  dashboard:  {desc: "home screen with today's calorie rings and calories left",
+               dwell: {mean: {value: 15, low: 4, high: 50, source: guess}, sd: {value: 15, source: guess}}}
+  log_photo:  {desc: "take a photo of a meal and get an AI calorie estimate", requires_pro: true, logs_meal: true,
+               dwell: {mean: {value: 30, low: 10, high: 90, source: guess}, sd: {value: 25, source: guess}}}
+  log_manual: {desc: "type a meal name and its calories by hand", logs_meal: true,
+               dwell: {mean: {value: 45, low: 15, high: 120, source: guess}, sd: {value: 35, source: guess}}}
+  meal_list:  {desc: "list of the meals logged today",
+               dwell: {mean: {value: 12, low: 4, high: 40, source: guess}, sd: {value: 10, source: guess}}}
+  settings:   {desc: "settings: daily budget, text size, subscription",
+               dwell: {mean: {value: 20, low: 5, high: 60, source: guess}, sd: {value: 18, source: guess}}}
+  paywall:    {desc: "subscription offer: start trial / upgrade / restore",
+               dwell: {mean: {value: 12, low: 4, high: 40, source: guess}, sd: {value: 10, source: guess}}}
+
+start_screen: dashboard
+
+# Where people go next from each screen. `end` = close the app.
+# Moves into paywall are not listed: the paywall appears when a non-subscriber taps
+# a Pro-only screen (log_photo), opens it from settings, or opens the app after the trial.
+transitions:
+  dashboard:  {probs: {log_photo: 0.25, log_manual: 0.25, meal_list: 0.12, settings: 0.05, end: 0.33}, source: guess}
+  log_photo:  {probs: {dashboard: 0.55, log_photo: 0.10, meal_list: 0.10, end: 0.25}, source: guess}
+  log_manual: {probs: {dashboard: 0.55, log_manual: 0.10, meal_list: 0.10, end: 0.25}, source: guess}
+  meal_list:  {probs: {dashboard: 0.45, log_manual: 0.10, log_photo: 0.10, end: 0.35}, source: guess}
+  settings:   {probs: {paywall: 0.15, dashboard: 0.50, end: 0.35}, source: guess}
+
+usage:
+  sessions_per_active_day: {value: 2.0, low: 1.2, high: 4.0, source: guess}
+  user_variation_shape: 3        # gamma shape: smaller = users differ more in how often they open
+  hour_blocks:                   # share of app opens in each part of the day (local time)
+    probs: {"5-9": 0.20, "9-12": 0.15, "12-15": 0.25, "15-18": 0.10, "18-22": 0.25, "22-5": 0.05}
+    source: guess
+
+retention:
+  # base chance a trial user opens the app on day d (power law: day1 * d^-b, b set by day7);
+  # subscribers and post-trial non-subscribers get the multipliers below
+  day1: {value: 0.30, low: 0.15, high: 0.50, source: guess}
+  day7: {value: 0.12, low: 0.05, high: 0.25, source: guess}
+  subscriber_multiplier: {value: 2.5, low: 1.5, high: 4.0, source: guess}  # subscribers come back more
+  post_trial_multiplier: {value: 0.35, low: 0.15, high: 0.70, source: guess} # non-subscribers once logging is blocked
+  max_daily: 0.95
+
+paywall:
+  # P(subscribe) each time the paywall is shown = sigmoid(utility)
+  #   utility = constant + meals_effect*log(1+meals logged so far) + blocked_effect*[trial over]
+  #           + price_coef*log(price/reference_price)*sensitivity + persona effects + personal taste
+  constant:       {value: -3.2, low: -4.5, high: -2.0, source: guess}
+  meals_effect:   {value: 0.35, low: 0.0, high: 0.8, source: guess}
+  blocked_effect: {value: 0.5, low: -0.5, high: 1.5, source: guess}
+  price_coef:     {value: -1.5, low: -3.0, high: -0.5, source: guess}
+  taste_sd: 0.7                  # how much people differ beyond their persona (kept per person)
+  price_sensitivity_by: {Low: 0.5, Medium: 1.0, High: 1.8}
+  # Persona effects: real event logs don't know who users are, so these stay at
+  # their AI/hand-set values; calibration fixes the population-level terms above.
+  persona_effects:
+    tracks_calories: {Currently: 0.6, Tried before: 0.2, Never: -0.3}
+    frugality:       {Frugal saver: -0.4, Spender: 0.2, Splurger: 0.4}
+    income_band:     {Low: -0.3, High: 0.2}
+
+calibration:
+  prior_weight: 30        # pseudo-observations behind each AI/hand-set dwell, transition and usage number
+  default_logodds_sd: 1.0 # prior sd for decision/retention terms that have no low/high range

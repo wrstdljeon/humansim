@@ -1,0 +1,22 @@
+# Jenny: the persona from the worked example. Attributes listed here are fixed;
+# every other attribute (of ~529) is sampled to be consistent with these.
+persona_id: jenny
+seed: 42                       # fixes the sampled remainder and her personal taste
+fixed:
+  age_bracket: 25-34
+  employment: Full-time
+  work_location: On-site
+  children_at_home: None
+  chronotype: Night owl
+  daily_screen_time: 6h+
+  primary_social_app: TikTok
+  freq_app_tiktok: Daily
+  sesslen_watch_tv: Longer
+  freq_gym_workout: Never
+  # book-relevant traits (my choices, edit freely)
+  reading_habit: Weekly
+  interest_books_fiction: Interested
+  price_sensitivity: Medium
+  shopping_style: Impulse buyer
+  frugality: Balanced
+  income_band: Middle

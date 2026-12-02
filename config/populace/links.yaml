@@ -1,0 +1,25 @@
+# =====================================================================
+# Links between surveys inside POPULACE (python link_populace.py)
+# Each POPULACE person's GSS answers, SHED answers, NHANES answers, ATUS day and CE household come from
+# different look-alike donors, so across surveys they are unrelated once demographics are known.
+# link_populace.py asks Claude how each pair below goes together (once per pair, cached), blends weak
+# links halfway back toward "unrelated" (the fuse_bench rule), and then re-deals whole donor answer sets
+# (all SHED answers together, etc.) among people with the same age, education, sex and income, so each
+# survey's own patterns and the demographic links stay exactly as they were.
+# =====================================================================
+anchors: [gss_polviews, gss_attend, gss_happy]      # GSS answers the other surveys are linked to
+link:                                               # answers in other surveys to link to the anchors
+  shed: [shed_S16_a, shed_BNPL1, shed_EF1, shed_ppc21505]
+  nhanes: [nhanes_active_level, nhanes_bmi_cat]
+  atus: [atus_screen, atus_socializing, atus_exercise]
+  ce: [ce_food_away, ce_entertainment]
+  twin: [twin_neuroticism, twin_spending_style, twin_risk_taking]
+anchors_for:                                        # a survey linked to fewer anchors than the default
+  twin: [gss_happy]        # Twin already shares party, ideology and church attendance with GSS (real bridges)
+keep:                                               # links that already exist (bridges): kept as they are now
+  shed: [[gss_satfin, shed_B2]]
+  nhanes: [[gss_health, nhanes_health_selfrated]]
+  twin: [[gss_polviews, twin_openness], [gss_polviews, twin_value_tradition], [gss_attend, twin_value_tradition]]
+cells: [age_band, education, sex, income_band]      # people only swap answer sets within these groups
+blend: 0.5                                          # weak links move this share back toward "unrelated"
+blend_below: 0.10                                   # a link Claude predicts weaker than this counts as weak

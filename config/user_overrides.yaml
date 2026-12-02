@@ -1,0 +1,10 @@
+# Optional per-user edits applied after the population is generated or
+# loaded. Use this to hand-craft specific users.
+#
+# users:
+#   u0007:
+#     add: [app_discord, gym_workout]
+#     remove: [app_tiktok]
+#     dwell: {app_youtube: {mean: 40, sd: 20}}
+#     pref:  {gym_workout: 3.0}
+users: {}

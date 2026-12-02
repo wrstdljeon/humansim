@@ -1,0 +1,6 @@
+# Poll averages to compare a humansim survey with (retro_bench.py --election <survey>_answers.csv).
+# Name each race; list the candidates in the same words as the survey's options. Update before each check.
+vance_harris_2028:
+  source: "PollCheck average of national polls"
+  as_of: "2026-10-31"
+  shares: {Vance: 43.6, Harris: 48.4}

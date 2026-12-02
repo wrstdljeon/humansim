@@ -1,0 +1,184 @@
+# =====================================================================
+# POPULACE: a synthetic population built from free public survey data.
+#
+# Backbone: real (anonymized) Census ACS person records, sampled by their weights.
+# Each other survey adds traits by STATISTICAL MATCHING: for each synthetic
+# person, find respondents in that survey who share their demographics (and
+# "bridge" answers, see below), pick one in proportion to its survey weight,
+# and copy its answers. Every trait keeps its source and how closely the
+# donor matched.
+#
+# Used here: public-domain US government data + GSS (free with citation).
+#   python fetch_data.py          # downloads what this file lists
+#   python build_populace.py      # builds data/populace/persons.parquet + codebook + report
+# =====================================================================
+
+# Matching keys shared by all surveys, most important first. When too few
+# donors share all keys, the last key is dropped, then the next, and so on.
+keys:
+  age_band:   ["18-24", "25-34", "35-44", "45-54", "55-64", "65-74", "75+"]
+  sex:        ["Male", "Female"]
+  education:  ["Less than high school", "High school", "Some college/associate", "Bachelor's", "Graduate degree"]
+  income_band: ["<$25k", "$25-50k", "$50-75k", "$75-100k", "$100-150k", "$150k+"]   # household income
+  pov_band:   ["Below poverty", "1-2x poverty", "2-4x poverty", "4x+ poverty"]       # household income vs poverty line
+  race_eth:   ["White (non-Hispanic)", "Black (non-Hispanic)", "Hispanic", "Asian (non-Hispanic)", "Other/multiple (non-Hispanic)"]
+  region:     ["Northeast", "Midwest", "South", "West"]
+  marital:    ["Married", "Previously married", "Never married"]
+  employment: ["Working full-time", "Working part-time", "Not working"]
+
+# Bridge questions: the same idea asked in more than one survey. A person's
+# answer from one survey becomes a matching key for the next, so traits from
+# different surveys stay consistent with each other (e.g. someone financially
+# struggling in GSS is matched to SHED donors who are also struggling).
+bridges:
+  fin3:    ["Doing well", "Getting by", "Struggling"]      # GSS satfin <-> SHED B2
+  health3: ["Excellent/very good", "Good", "Fair/poor"]    # GSS health <-> SHED self-rated health <-> NHANES HUQ010
+
+sources:
+  acs:
+    name: "American Community Survey 2024 1-year PUMS (US Census Bureau)"
+    license: "Public domain (US government work)"
+    citation: "U.S. Census Bureau, American Community Survey 2024 1-Year Public Use Microdata Sample."
+    files:
+      - {url: "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_pus.zip", save: csv_pus.zip}
+      - {url: "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_hus.zip", save: csv_hus.zip}
+
+  gss:
+    name: "General Social Survey 1972-2024 cumulative (NORC at the University of Chicago)"
+    license: "Free to use with citation"
+    citation: "Davern, M., Bautista, R., Freese, J., Herd, P., and Morgan, S.L. General Social Survey 1972-2024. NORC at the University of Chicago. gssdataexplorer.norc.org"
+    files:
+      - {url: "https://gss.norc.org/content/dam/gss/get-the-data/documents/stata/GSS_stata.zip", save: GSS_stata.zip}
+    years: [2018, 2021, 2022, 2024]
+    weight: wtssps
+    # asked of (almost) everyone: copied together from one donor, so they stay consistent
+    core: [happy, satfin, finrela, class, health, polviews, partyid, attend, relig]
+    # split-ballot questions (asked of a third to two thirds): each matched on
+    # demographics + these anchors from the person's core answers
+    anchors: [polview3, attend3, partyid3]
+    items: [trust, fair, helpful, getahead, satjob, richwork, life, news, tvhours, wwwhr, socbar, socfrend,
+            confinan, conbus, coneduc, confed, conmedic, conpress, contv, consci, conlabor,
+            natenvir, natheal, natcrime, natsci, natspac, natroad, natchld, natsoc, natfare, natdrug, natarms,
+            eqwlth, helppoor, grass, cappun, gunlaw, fefam, postlife, god]
+
+  shed:
+    name: "Survey of Household Economics and Decisionmaking 2025 (Federal Reserve Board)"
+    license: "Public domain (US government work)"
+    citation: "Board of Governors of the Federal Reserve System, Survey of Household Economics and Decisionmaking 2025."
+    files:
+      - {url: "https://www.federalreserve.gov/consumerscommunities/files/SHED_public_use_data_2025_(STATA).zip", save: shed2025.zip}
+    weight: weight
+    # one donor per person: all of that respondent's answers are copied together
+    items:
+      B2: "How well you are managing financially these days"
+      B3: "Financially better or worse off than 12 months ago"
+      B7_b: "Rating of national economic conditions today"
+      FL0: "Willingness to take financial risks (0 = not at all, 10 = very willing)"
+      EF1: "Has emergency savings covering 3 months of expenses"
+      EF3_c: "Would cover a $400 emergency expense with cash or savings"
+      EF3_b: "Would put a $400 emergency on a credit card and pay over time"
+      EF3_h: "Could not pay a $400 emergency expense right now"
+      BK1: "Has a checking, savings or money market account"
+      C2A: "Has at least one credit card"
+      BK47_b: "Experienced a financial fraud or scam (not credit-card fraud) in the past year"
+      BK48: "Outcome of the most recent fraud or scam (money lost, refunded, or none taken)"
+      BK2_f: "Paid an overdraft fee in the past year"
+      BNPL1: "Used Buy Now Pay Later in the past year"
+      S16_a: "Bought or held cryptocurrency as an investment in the past year"
+      K0: "Thinks retirement savings are on track"
+      K21_c: "Holds stocks, bonds or funds outside a retirement account"
+      E2: "Had an unexpected major medical expense in the past year"
+      D1B: "Confidence of finding a new job in the next few months"
+      ppfs1482: "Own estimate of credit score"
+      ppfsasset: "Approximate household savings and investments"
+      ppfs0001: "Who makes the household's financial decisions"
+      ppc21505: "Concern about providing personal information over the internet"
+      ppcm0006: "Share of the household's grocery shopping done"
+      pph10001: "Self-rated health"
+
+  nhanes:
+    name: "National Health and Nutrition Examination Survey Aug 2021-Aug 2023 (CDC/NCHS)"
+    license: "Public domain (US government work)"
+    citation: "Centers for Disease Control and Prevention, National Center for Health Statistics. National Health and Nutrition Examination Survey, 2021-2023."
+    base_url: "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/"
+    files:
+      - {url: "DEMO_L.xpt"}
+      - {url: "DR1TOT_L.xpt"}
+      - {url: "PAQ_L.xpt"}
+      - {url: "BMX_L.xpt"}
+      - {url: "SLQ_L.xpt"}
+      - {url: "HUQ_L.xpt"}
+    weight: WTMEC2YR
+    items:
+      kcal_day: "Calories eaten on the recall day (24-hour dietary recall)"
+      bmi_cat: "Body mass index category (measured)"
+      sleep_weekday: "Usual hours of sleep on weekdays or workdays"
+      sedentary_day: "Minutes per day usually spent sitting"
+      active_level: "Leisure-time physical activity (minutes of moderate + 2x vigorous per week)"
+      health_selfrated: "Self-rated general health"
+
+  atus:
+    name: "American Time Use Survey 2003-2024 multi-year files (BLS)"
+    license: "Public domain (US government work)"
+    citation: "U.S. Bureau of Labor Statistics, American Time Use Survey 2003-2024 Multi-Year Microdata Files."
+    browser_only: true        # BLS blocks scripted downloads: open the links in a browser, save into data/raw/
+    files:
+      - {url: "https://www.bls.gov/tus/datafiles/atussum-0324.zip", save: atussum-0324.zip}
+      - {url: "https://www.bls.gov/tus/datafiles/atusact-0324.zip", save: atusact-0324.zip}   # timestamped diaries: real daily rhythm
+    years: [2021, 2022, 2023, 2024]
+    weight: TUFNWGTP          # (TU20FWGT only for 2020)
+    items:
+      sleep: "Time sleeping per day (including naps)"
+      work: "Time working per day (average over the week)"
+      screen: "Time watching TV/movies, playing games or using a computer for leisure per day"
+      socializing: "Time socializing and communicating per day"
+      exercise: "Time doing sports, exercise or recreation per day"
+      chores: "Time on household chores per day"
+      childcare: "Time caring for household children per day"
+      shopping: "Time shopping per day"
+      travel: "Time traveling (commuting, errands) per day"
+
+  ce:
+    name: "Consumer Expenditure Survey 2025 Interview, public-use microdata (BLS)"
+    license: "Public domain (US government work)"
+    citation: "U.S. Bureau of Labor Statistics, Consumer Expenditure Surveys, Interview Survey 2025 Public-Use Microdata."
+    browser_only: true
+    files:
+      - {url: "https://www.bls.gov/cex/pumd/data/csv/intrvw25.zip", save: intrvw25.zip}
+      - {url: "https://www.bls.gov/cex/pumd/data/csv/diary25.zip", save: diary25.zip}       # one-week purchase diaries
+    weight: FINLWT21
+    items:
+      total_spend: "Household spending per year"
+      food_home: "Share of household spending on groceries (food at home)"
+      food_away: "Share of household spending on eating out"
+      housing: "Share of household spending on housing"
+      transport: "Share of household spending on transportation"
+      health: "Share of household spending on health care"
+      entertainment: "Share of household spending on entertainment"
+
+  # Not used (licensed for research only): Pew-derived sets and the World Values Survey.
+
+  twin:
+    name: "Twin-2K-500 (Toubia, Gui, Peng et al. 2025, Columbia Business School)"
+    license: "CC BY 4.0 (free to use with attribution)"
+    citation: "Toubia, O., Gui, G.Z., Peng, T., Merlau, D.J., Li, A. & Chen, H. (2025). Twin-2K-500: A data set for building digital twins of over 2,000 people based on their answers to over 500 questions. Marketing Science 44(6):1446-1455."
+    files:
+      - {url: "https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500/resolve/main/question_catalog_and_human_response_csv/wave1_3_response_label.csv", save: twin_wave1_3_response_label.csv}
+    responses: twin_wave1_3_response_label.csv
+    # The SAME 2,058 people answered everything, so links between their answers are real.
+    # Matched on the bridges first (party, ideology, church attendance: GSS asked the same),
+    # then age, sex, education, income, region. Not weighted: matching fixes its mix.
+    # Left out on purpose: depression and symptom checklists, cognitive tests, experiments.
+
+  nfcs:
+    name: "FINRA Foundation National Financial Capability Study (NFCS) 2024, State-by-State Survey"
+    license: "free download from the FINRA Investor Education Foundation; cite the NFCS"
+    citation: "FINRA Investor Education Foundation (2025). National Financial Capability Study, 2024 State-by-State Survey. www.FINRAFoundation.org"
+    files:
+      - {url: "https://www.finrafoundation.org/sites/finrafoundation/files/2025-07/2024-SxS-Data-and-Data-Info.zip", save: nfcs_2024_sxs.zip}
+    file: nfcs_2024_sxs.zip
+    weight: wgt_n2
+    # 25,539 adults. First real data on scams (targeted in the past year; lost money), plus phone
+    # payments, a financial-literacy quiz, risk willingness and money stress. Matched on money
+    # satisfaction, 3-month savings, Buy Now Pay Later and having a bank account (Fed SHED asks the
+    # same), then age, sex, education, income, region.

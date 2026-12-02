@@ -1,0 +1,21 @@
+# A/B price test on one persona: Jenny lives the same 14 days in both arms;
+# only the book's price differs. Repeated over many simulated "worlds".
+name: book_price_test
+decision: book_purchase
+days: 14
+replicates: 200
+audience:
+  persona: jenny.yaml
+item:                          # base item: every arm starts from this (+ defaults in config/items/book.yaml)
+  format: Paperback
+  condition: New
+  genre: Literary fiction
+  author_fame: Known
+offer:
+  shown_during_categories: [phone_apps, shopping, media_screen]   # where an ad or recommendation can appear
+  show_prob: 0.08               # chance the offer appears when such an activity starts
+  max_per_day: 1
+  stop_after_purchase: true
+arms:
+  A: {price: 5}
+  B: {price: 7}

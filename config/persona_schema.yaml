@@ -1,0 +1,293 @@
+# =====================================================================
+# PERSONA SCHEMA: humansim's own large persona schema.
+#
+# ~120 hand-written core attributes plus generated families:
+#   freq_<action>   one per catalog action (grows automatically when you add
+#                   an action to actions.yaml; a new app gets an attribute for free)
+#   interest_<topic>, value_<x>, facet_<big-five facet>, skill_<digital skill>
+#
+# Personas are SAMPLED from this schema with dependency rules (like a small
+# Bayesian network): each attribute's value weights can be multiplied
+# by the values of attributes it depends on.
+#
+#   values:  {value: base_weight}
+#   depends: {parent_attr: {parent_value: {child_value: multiplier}}}
+#            (multiplier 0 = impossible combination)
+# =====================================================================
+
+attributes:
+  # ---------------- demographics -------------------------------------
+  - {id: age_bracket, group: demographics, values: {18-24: 12, 25-34: 18, 35-44: 17, 45-54: 15, 55-64: 15, 65-74: 14, 75+: 9}}
+  - {id: gender, group: demographics, values: {Woman: 50, Man: 48, Non-binary: 2}}
+  - {id: region, group: demographics, values: {US-Northeast: 17, US-South: 38, US-Midwest: 21, US-West: 24}}
+  - {id: urbanicity, group: demographics, values: {Dense urban: 25, Suburban: 45, Small town: 15, Rural: 15}}
+  - {id: education, group: demographics, values: {High school or less: 37, Some college: 26, Bachelor's: 23, Graduate degree: 14},
+     depends: {age_bracket: {18-24: {Graduate degree: 0.1}}}}
+  - {id: income_band, group: demographics, values: {Low: 25, Lower-middle: 25, Middle: 25, Upper-middle: 18, High: 7},
+     depends: {education: {Graduate degree: {High: 3, Upper-middle: 2, Low: 0.4}, High school or less: {Low: 1.6, High: 0.3}}}}
+  - {id: primary_language, group: demographics, values: {English: 78, Spanish: 13, Chinese: 2, Other: 7}}
+  - {id: relationship_status, group: household, values: {Single: 32, Dating: 10, Partnered: 9, Married: 42, Divorced: 4, Widowed: 3},
+     depends: {age_bracket: {18-24: {Married: 0.15, Single: 2.5, Dating: 2, Widowed: 0}, 75+: {Widowed: 8, Dating: 0.2}}}}
+  - {id: household_size, group: household, values: {Lives alone: 28, 2 people: 34, 3-4 people: 28, 5+ people: 10},
+     depends: {relationship_status: {Single: {Lives alone: 2}, Married: {Lives alone: 0.05, 3-4 people: 1.5}}}}
+  - {id: children_at_home, group: household, values: {None: 60, Infant/toddler: 8, School-age: 18, Teens: 10, Mixed ages: 4},
+     depends: {age_bracket: {18-24: {School-age: 0.2, Teens: 0, Mixed ages: 0}, 55-64: {Infant/toddler: 0.05, School-age: 0.3}, 65-74: {Infant/toddler: 0, School-age: 0.05, Teens: 0.1, Mixed ages: 0}, 75+: {Infant/toddler: 0, School-age: 0, Teens: 0, Mixed ages: 0}},
+               household_size: {Lives alone: {Infant/toddler: 0, School-age: 0, Teens: 0, Mixed ages: 0}}}}
+  - {id: caregiving_elder, group: household, values: {No: 85, Yes: 15}}
+  - {id: housing, group: household, values: {Owns house: 55, Rents apartment: 30, Rents house: 8, Lives with family: 7},
+     depends: {age_bracket: {18-24: {Lives with family: 5, Owns house: 0.2}}}}
+  - {id: has_yard, group: household, values: {Yes: 55, No: 45}, depends: {housing: {Rents apartment: {Yes: 0.1}}, urbanicity: {Dense urban: {Yes: 0.3}}}}
+  - {id: pet_ownership, group: household, values: {None: 45, Dog: 25, Cat: 18, Dog and cat: 8, Other: 4}}
+  - {id: car_access, group: mobility, values: {Own car: 75, Shared car: 10, No car: 15}, depends: {urbanicity: {Dense urban: {No car: 3}, Rural: {No car: 0.2}}}}
+
+  # ---------------- work & education ---------------------------------
+  - {id: employment, group: work, values: {Full-time: 50, Part-time: 10, Self-employed: 8, Student: 7, Unemployed: 5, Homemaker: 6, Retired: 14},
+     depends: {age_bracket: {18-24: {Student: 6, Retired: 0}, 25-34: {Retired: 0}, 35-44: {Retired: 0.01}, 55-64: {Retired: 1.5, Student: 0.1}, 65-74: {Retired: 8, Full-time: 0.3, Student: 0.02}, 75+: {Retired: 40, Full-time: 0.05, Part-time: 0.3, Student: 0}}}}
+  - {id: work_location, group: work, values: {On-site: 55, Hybrid: 25, Remote: 20, Not working: 0.001},
+     depends: {employment: {Student: {On-site: 2}, Retired: {On-site: 0, Hybrid: 0, Remote: 0, Not working: 1000000},
+                            Unemployed: {On-site: 0, Hybrid: 0, Remote: 0, Not working: 1000000},
+                            Homemaker: {On-site: 0, Hybrid: 0, Remote: 0, Not working: 1000000}}}}
+  - {id: work_schedule, group: work, values: {9-to-5: 55, Flexible: 18, Shift work: 15, On-call: 4, Irregular: 8},
+     depends: {employment: {Self-employed: {Flexible: 4, Irregular: 3}, Part-time: {Shift work: 2.5}}}}
+  - {id: industry, group: work, values: {Tech: 8, Healthcare: 14, Education: 9, Retail: 11, Hospitality: 8, Manufacturing: 9, Finance: 7, Government: 7, Construction & trades: 8, Transport & logistics: 6, Creative & media: 4, Other: 9}}
+  - {id: occupation_level, group: work, values: {Entry: 25, Mid: 40, Senior: 22, Manager: 10, Executive: 3}}
+  - {id: weekly_work_hours, group: work, values: {<20: 12, 20-34: 15, 35-44: 50, 45-54: 16, 55+: 7},
+     depends: {employment: {Part-time: {<20: 4, 20-34: 4, 45-54: 0.1, 55+: 0}, Self-employed: {55+: 3}}}}
+  - {id: commute_mode, group: mobility, values: {Drive: 70, Transit: 10, Bike: 3, Walk: 4, None/remote: 13},
+     depends: {work_location: {Remote: {None/remote: 30}, Not working: {None/remote: 1000}}, car_access: {No car: {Drive: 0.05, Transit: 5}}, urbanicity: {Dense urban: {Transit: 3}}}}
+  - {id: commute_minutes, group: mobility, values: {<15: 25, 15-30: 40, 30-60: 28, 60+: 7}}
+  - {id: student_type, group: education, values: {Not a student: 85, Full-time college: 8, Part-time college: 4, Online learner: 3},
+     depends: {employment: {Student: {Not a student: 0, Full-time college: 8}}}}
+
+  # ---------------- daily rhythm -------------------------------------
+  - {id: chronotype, group: rhythm, values: {Early bird: 30, Intermediate: 45, Night owl: 25},
+     depends: {age_bracket: {18-24: {Night owl: 2.5}, 65-74: {Early bird: 2.5}, 75+: {Early bird: 3}}, work_schedule: {Shift work: {Night owl: 2.5}}}}
+  - {id: sleep_duration_typical, group: rhythm, values: {<6h: 15, 6-7h: 35, 7-8h: 35, 8h+: 15}}
+  - {id: sleep_quality, group: rhythm, values: {Excellent: 15, Good: 40, Fair: 30, Poor: 15}}
+  - {id: napper, group: rhythm, values: {Never: 55, Sometimes: 30, Daily: 15}, depends: {age_bracket: {65-74: {Daily: 2.5}, 75+: {Daily: 4}}}}
+  - {id: morning_routine, group: rhythm, values: {Highly structured: 20, Loose: 40, Rushed: 25, Slow: 15}, depends: {children_at_home: {School-age: {Rushed: 2.5}}}}
+  - {id: weekend_rhythm, group: rhythm, values: {Same as weekdays: 25, Sleep in: 45, Packed with errands: 20, Very social: 10}}
+  - {id: meal_regularity, group: rhythm, values: {Very regular: 30, Mostly regular: 45, Irregular: 25}}
+  - {id: breakfast_habit, group: rhythm, values: {Always: 45, Sometimes: 30, Skips: 25}}
+  - {id: punctuality, group: rhythm, values: {Always early: 15, On time: 50, Usually late: 25, Unpredictable: 10}}
+  - {id: planning_style, group: rhythm, values: {Day-to-day: 30, Weekly planner: 45, Long-term planner: 25}}
+
+  # ---------------- health & energy (simulation inputs) --------------
+  - {id: energy_level, group: health, values: {Very high: 10, High: 30, Moderate: 40, Low: 17, Very low: 3}, depends: {age_bracket: {75+: {Low: 2, Very low: 3}}}}
+  - {id: stress_level, group: health, values: {Low: 25, Moderate: 45, High: 25, Very high: 5}}
+  - {id: mobility, group: health, values: {Full: 85, Somewhat limited: 12, Very limited: 3}, depends: {age_bracket: {75+: {Somewhat limited: 3, Very limited: 4}}}}
+  - {id: fitness_level, group: health, values: {Athletic: 10, Fit: 25, Average: 40, Below average: 20, Sedentary: 5}}
+  - {id: diet_style, group: health, values: {Omnivore: 70, Flexitarian: 12, Vegetarian: 6, Vegan: 3, Keto/low-carb: 5, Pescatarian: 4}}
+  - {id: caffeine, group: health, values: {None: 12, Low: 25, Moderate: 43, High: 20}}
+  - {id: alcohol, group: health, values: {Never: 30, Rarely: 25, Socially: 35, Regularly: 10}}
+  - {id: tracks_calories, group: health, values: {Never: 70, Tried before: 20, Currently: 10}}
+  - {id: tracks_fitness, group: health, values: {No: 60, Sometimes: 20, Always: 20}}
+  - {id: medication_daily, group: health, values: {No: 60, Yes: 40}, depends: {age_bracket: {65-74: {Yes: 3}, 75+: {Yes: 5}, 18-24: {Yes: 0.4}}}}
+
+  # ---------------- personality (Big Five summary) -------------------
+  - {id: openness, group: personality, values: {Very low: 5, Low: 20, Average: 45, High: 22, Very high: 8}}
+  - {id: conscientiousness, group: personality, values: {Very low: 5, Low: 20, Average: 45, High: 22, Very high: 8}}
+  - {id: extraversion, group: personality, values: {Very low: 7, Low: 23, Average: 40, High: 22, Very high: 8}}
+  - {id: agreeableness, group: personality, values: {Very low: 4, Low: 18, Average: 45, High: 25, Very high: 8}}
+  - {id: neuroticism, group: personality, values: {Very low: 7, Low: 23, Average: 42, High: 21, Very high: 7}}
+  - {id: risk_tolerance, group: personality, values: {Very cautious: 15, Cautious: 35, Moderate: 35, Risk-seeking: 15}}
+  - {id: novelty_seeking, group: personality, values: {Low: 30, Medium: 45, High: 25}, depends: {openness: {Very high: {High: 4}, High: {High: 2}, Very low: {Low: 4}}}}
+  - {id: social_battery, group: personality, values: {Strong introvert: 12, Introvert: 25, Ambivert: 33, Extrovert: 22, Strong extrovert: 8},
+     depends: {extraversion: {Very high: {Strong extrovert: 6, Extrovert: 2}, High: {Extrovert: 2.5}, Low: {Introvert: 2.5}, Very low: {Strong introvert: 6}}}}
+  - {id: self_discipline, group: personality, values: {Low: 25, Medium: 50, High: 25}, depends: {conscientiousness: {Very high: {High: 5}, High: {High: 2.5}, Low: {Low: 2.5}, Very low: {Low: 5}}}}
+  - {id: patience_with_tech, group: personality, values: {Very low: 10, Low: 25, Medium: 40, High: 25}}
+
+  # ---------------- technology & media -------------------------------
+  - {id: digital_literacy, group: tech, values: {Very low: 5, Low: 15, Medium: 40, High: 30, Expert: 10},
+     depends: {age_bracket: {18-24: {Very low: 0.2, Low: 0.4, High: 1.6}, 65-74: {Very low: 3, Low: 2, Expert: 0.2}, 75+: {Very low: 6, Low: 3, Expert: 0.05, High: 0.3}}, industry: {Tech: {Expert: 6, High: 2}}}}
+  - {id: smartphone_os, group: tech, values: {iOS: 55, Android: 44, None: 1}}
+  - {id: daily_screen_time, group: tech, values: {<2h: 15, 2-4h: 35, 4-6h: 30, 6h+: 20}, depends: {age_bracket: {18-24: {6h+: 2.5, <2h: 0.3}, 75+: {<2h: 3, 6h+: 0.3}}}}
+  - {id: notification_tolerance, group: tech, values: {Low: 35, Medium: 40, High: 25}}
+  - {id: primary_social_app, group: tech, values: {Instagram: 20, TikTok: 16, Facebook: 22, YouTube: 18, X: 5, Reddit: 6, Snapchat: 5, LinkedIn: 3, None: 5},
+     depends: {age_bracket: {18-24: {TikTok: 3, Instagram: 2, Snapchat: 3, Facebook: 0.3}, 55-64: {Facebook: 2.5, TikTok: 0.4, Snapchat: 0.1}, 65-74: {Facebook: 3, TikTok: 0.25, Snapchat: 0.05, None: 3}, 75+: {Facebook: 3, TikTok: 0.1, Snapchat: 0, None: 6}}}}
+  - {id: primary_messenger, group: tech, values: {iMessage/SMS: 60, WhatsApp: 20, Messenger: 12, Discord: 4, Telegram: 2, Signal: 2},
+     depends: {primary_language: {Spanish: {WhatsApp: 4}}}}
+  - {id: tv_habit, group: tech, values: {None: 10, Light: 30, Moderate: 35, Heavy: 25}, depends: {age_bracket: {65-74: {Heavy: 2.5}, 75+: {Heavy: 3}, 18-24: {Heavy: 0.5}}}}
+  - {id: streaming_services, group: tech, values: {0: 15, 1-2: 40, 3-4: 30, 5+: 15}}
+  - {id: gaming_habit, group: tech, values: {Never: 35, Casual mobile: 30, Regular: 20, Hardcore: 15}, depends: {age_bracket: {18-24: {Hardcore: 2.5, Regular: 1.5}, 65-74: {Hardcore: 0.1, Casual mobile: 1.3}}}}
+  - {id: news_habit, group: tech, values: {Avoids: 15, Weekly: 25, Daily: 45, Constant: 15}}
+  - {id: podcast_habit, group: tech, values: {Never: 40, Monthly: 20, Weekly: 25, Daily: 15}}
+  - {id: reading_habit, group: tech, values: {Never: 20, Rarely: 30, Weekly: 30, Daily: 20}}
+  - {id: ai_assistant_use, group: tech, values: {Never: 40, Tried: 25, Weekly: 20, Daily: 15}, depends: {digital_literacy: {Expert: {Daily: 4}, Very low: {Never: 4}}}}
+  - {id: online_shopping, group: tech, values: {Rarely: 20, Monthly: 35, Weekly: 35, Daily: 10}}
+  - {id: early_adopter, group: tech, values: {Laggard: 20, Late majority: 30, Early majority: 30, Early adopter: 15, Innovator: 5},
+     depends: {novelty_seeking: {High: {Early adopter: 2.5, Innovator: 3}, Low: {Laggard: 2.5}}, age_bracket: {75+: {Laggard: 3}}}}
+  - {id: subscription_count, group: tech, values: {0-2: 30, 3-5: 40, 6-10: 22, 10+: 8}}
+  - {id: privacy_concern, group: tech, values: {Low: 25, Medium: 45, High: 30}}
+
+  # ---------------- money & shopping ---------------------------------
+  - {id: price_sensitivity, group: money, values: {Low: 20, Medium: 45, High: 35}, depends: {income_band: {Low: {High: 3}, High: {Low: 4}}}}
+  - {id: frugality, group: money, values: {Frugal saver: 25, Balanced: 50, Spender: 20, Splurger: 5}}
+  - {id: shopping_style, group: money, values: {Researcher: 25, Impulse buyer: 15, Bargain hunter: 30, Brand loyal: 20, Minimalist: 10}}
+  - {id: grocery_pattern, group: money, values: {Weekly big trip: 45, Several small trips: 35, Delivery: 12, Someone else shops: 8}}
+  - {id: eats_out, group: money, values: {Rarely: 25, Monthly: 30, Weekly: 35, Several times a week: 10}}
+  - {id: delivery_apps, group: money, values: {Never: 40, Monthly: 30, Weekly: 22, Several times a week: 8}, depends: {age_bracket: {18-24: {Weekly: 2}, 75+: {Never: 4}}}}
+  - {id: banking_style, group: money, values: {App-first: 50, Branch + app: 30, Branch only: 12, Cash mostly: 8}, depends: {age_bracket: {75+: {Branch only: 4}}}}
+  - {id: investing, group: money, values: {None: 40, Retirement only: 35, Index investor: 15, Active trader: 7, Crypto-heavy: 3}}
+  - {id: payment_preference, group: money, values: {Credit card: 45, Debit card: 30, Mobile wallet: 15, Cash: 8, BNPL: 2}}
+
+  # ---------------- social life --------------------------------------
+  - {id: close_friends, group: social, values: {0: 8, 1-2: 32, 3-5: 40, 6+: 20}}
+  - {id: social_frequency, group: social, values: {Rarely: 20, Monthly: 30, Weekly: 38, Several times a week: 12},
+     depends: {social_battery: {Strong extrovert: {Several times a week: 4}, Strong introvert: {Rarely: 3}}}}
+  - {id: family_contact, group: social, values: {Rarely: 15, Weekly: 45, Daily: 40}}
+  - {id: hosting, group: social, values: {Never: 35, Occasionally: 45, Often: 20}}
+  - {id: dating_active, group: social, values: {No: 85, Yes: 15}, depends: {relationship_status: {Married: {Yes: 0}, Partnered: {Yes: 0.05}, Single: {Yes: 3}, Dating: {Yes: 10}}}}
+  - {id: community_involvement, group: social, values: {None: 45, Occasional: 35, Regular: 20}}
+  - {id: faith_practice, group: social, values: {None: 35, Occasional: 30, Weekly: 30, Daily: 5}, depends: {region: {US-South: {Weekly: 1.6}}}}
+  - {id: volunteering, group: social, values: {Never: 55, Yearly: 20, Monthly: 15, Weekly: 10}, depends: {employment: {Retired: {Weekly: 2.5, Monthly: 1.5}}}}
+
+  # ---------------- leisure ------------------------------------------
+  - {id: exercise_frequency, group: leisure, values: {Never: 15, Rarely: 25, Weekly: 35, Several times a week: 18, Daily: 7},
+     depends: {fitness_level: {Athletic: {Daily: 6, Several times a week: 3, Never: 0}, Sedentary: {Never: 4, Daily: 0.1}}}}
+  - {id: exercise_type, group: leisure, values: {None: 15, Gym: 25, Running: 12, Walking: 25, Yoga: 8, Cycling: 6, Team sports: 5, Home workouts: 14}}
+  - {id: outdoor_affinity, group: leisure, values: {Low: 30, Medium: 45, High: 25}, depends: {urbanicity: {Rural: {High: 2}}}}
+  - {id: hobby_intensity, group: leisure, values: {None: 15, Dabbler: 25, Casual: 35, Dedicated: 18, Obsessive: 7}}
+  - {id: main_hobby, group: leisure, values: {None: 15, Gardening: 10, Cooking: 12, Music: 8, Crafts: 8, Photography: 4, Coding: 4, Reading: 10, Gaming: 10, Sports: 8, Hiking: 6, Board games: 5}}
+  - {id: cooking_frequency, group: leisure, values: {Never: 8, Rarely: 17, Weekly: 25, Most days: 30, Daily: 20}}
+  - {id: travel_frequency, group: leisure, values: {Homebody: 25, Rare: 30, A few trips a year: 35, Frequent: 10}}
+  - {id: music_listening, group: leisure, values: {Rarely: 15, Sometimes: 30, Daily: 40, All day: 15}}
+  - {id: tidiness, group: leisure, values: {Spotless: 12, Tidy: 38, Lived-in: 35, Cluttered: 12, Chaotic: 3}}
+
+# ---------------------------------------------------------------------
+# GENERATED FAMILIES
+# ---------------------------------------------------------------------
+families:
+  freq:                      # freq_<action_id>, one per catalog action
+    source: catalog_actions
+    exclude_items: [sleep_night, bathroom_morning, get_dressed, toilet_break, bedtime_routine, shower, lunch, dinner]
+    group: activity_frequency
+    values: {Never: 1, Rarely: 3, Sometimes: 5, Often: 3, Daily: 2}
+    description: "how often this person does: {item}"
+    # family rules: which core attribute drives which freq_ items (multipliers)
+    drivers:
+      - {items_in_category: work, depends: {employment: {Retired: {Never: 500}, Unemployed: {Never: 200}, Student: {Never: 8}, Homemaker: {Never: 200}}}}
+      - {items: [work_focus, email_work, meeting, work_chat], depends: {employment: {Full-time: {Never: 0.01, Rarely: 0.05, Daily: 8}, Part-time: {Never: 0.05, Often: 3}, Self-employed: {Never: 0.02, Daily: 5}}}}
+      - {items: [commute_to_work, commute_home], depends: {work_location: {On-site: {Never: 0.01, Rarely: 0.05, Daily: 8}}}}
+      - {items: [commute_to_work, commute_home], depends: {work_location: {Remote: {Never: 500}, Hybrid: {Daily: 0.2, Often: 3}}, employment: {Retired: {Never: 500}, Unemployed: {Never: 500}, Homemaker: {Never: 500}, Student: {Never: 500}}}}
+      - {items_in_category: childcare, depends: {children_at_home: {None: {Never: 1000}, Teens: {Never: 3}}}}
+      - {items: [school_dropoff, school_pickup], depends: {children_at_home: {Infant/toddler: {Never: 50}, Teens: {Never: 20}}}}
+      - {items_in_category: education, depends: {student_type: {Not a student: {Never: 30, Rarely: 3}, Full-time college: {Daily: 8}}}}
+      - {items: [pet_care, dog_walk], depends: {pet_ownership: {None: {Never: 1000}, Cat: {Daily: 3}, Other: {Daily: 2}}}}
+      - {items: [dog_walk], depends: {pet_ownership: {Cat: {Never: 1000}, Other: {Never: 1000}}}}
+      - {items: [yard_work, gardening], depends: {has_yard: {No: {Never: 15}}}}
+      - {items: [religious_service, prayer_meditation], depends: {faith_practice: {None: {Never: 500}, Weekly: {Often: 4}, Daily: {Daily: 10}}}}
+      - {items: [app_dating, date_night], depends: {dating_active: {No: {Never: 50}, Yes: {Often: 3}}}}
+      - {items: [nap], depends: {napper: {Never: {Never: 500}, Daily: {Daily: 20}}}}
+      - {items: [take_medication], depends: {medication_daily: {No: {Never: 500}, Yes: {Daily: 50}}}}
+      - {items: [video_games, app_mobile_game], depends: {gaming_habit: {Never: {Never: 500}, Hardcore: {Daily: 8}, Regular: {Often: 4}}}}
+      - {items: [streaming_show, watch_tv], depends: {tv_habit: {None: {Never: 50}, Heavy: {Daily: 8}}}}
+      - {items: [podcast], depends: {podcast_habit: {Never: {Never: 500}, Daily: {Daily: 10}}}}
+      - {items: [read_book], depends: {reading_habit: {Never: {Never: 500}, Daily: {Daily: 10}}}}
+      - {items: [app_ai_assistant], depends: {ai_assistant_use: {Never: {Never: 500}, Daily: {Daily: 10}, Weekly: {Often: 5}}}}
+      - {items: [app_calorie_tracker], depends: {tracks_calories: {Never: {Never: 500}, Currently: {Daily: 10}}}}
+      - {items: [app_fitness_tracker], depends: {tracks_fitness: {No: {Never: 300}, Always: {Daily: 10}}}}
+      - {items: [order_delivery], depends: {delivery_apps: {Never: {Never: 500}, Several times a week: {Often: 5}}}}
+      - {items: [eat_out], depends: {eats_out: {Rarely: {Never: 5, Rarely: 5}, Several times a week: {Often: 5}}}}
+      - {items: [cook_dinner], depends: {cooking_frequency: {Never: {Never: 500}, Daily: {Daily: 10}, Most days: {Often: 5}}}}
+      - {items: [volunteering], depends: {volunteering: {Never: {Never: 500}, Weekly: {Often: 5}}}}
+      - {items: [coffee], depends: {caffeine: {None: {Never: 500}, High: {Daily: 10}}}}
+      - {items: [gym_workout], depends: {exercise_type: {Gym: {Often: 5, Daily: 3}}, exercise_frequency: {Never: {Never: 200}}}}
+      - {items: [run_jog], depends: {exercise_type: {Running: {Often: 5, Daily: 3}}, exercise_frequency: {Never: {Never: 200}}}}
+      - {items: [yoga], depends: {exercise_type: {Yoga: {Often: 5}}, exercise_frequency: {Never: {Never: 200}}}}
+      - {items: [cycling], depends: {exercise_type: {Cycling: {Often: 5}}, exercise_frequency: {Never: {Never: 200}}}}
+      - {items: [sports_league], depends: {exercise_type: {Team sports: {Often: 6}}}}
+      - {items: [home_workout], depends: {exercise_type: {Home workouts: {Often: 5}}}}
+      - {items: [app_tiktok], depends: {primary_social_app: {TikTok: {Daily: 30}}, age_bracket: {75+: {Never: 150}, 65-74: {Never: 50}, 55-64: {Never: 12}, 18-24: {Daily: 3}}}}
+      - {items: [app_snapchat], depends: {age_bracket: {75+: {Never: 200}, 65-74: {Never: 80}, 55-64: {Never: 20}, 18-24: {Daily: 4}}}}
+      - {items: [breakfast], depends: {breakfast_habit: {Always: {Daily: 30}, Skips: {Rarely: 6, Never: 3}}}}
+      - {items: [app_instagram], depends: {primary_social_app: {Instagram: {Daily: 30}}}}
+      - {items: [app_facebook], depends: {primary_social_app: {Facebook: {Daily: 30}}}}
+      - {items: [app_youtube], depends: {primary_social_app: {YouTube: {Daily: 30}}}}
+      - {items: [app_x], depends: {primary_social_app: {X: {Daily: 30}}}}
+      - {items: [app_reddit], depends: {primary_social_app: {Reddit: {Daily: 30}}}}
+      - {items: [app_snapchat], depends: {primary_social_app: {Snapchat: {Daily: 30}}}}
+      - {items: [app_linkedin], depends: {primary_social_app: {LinkedIn: {Daily: 30}}}}
+      - {items: [app_whatsapp], depends: {primary_messenger: {WhatsApp: {Daily: 30}}}}
+      - {items: [app_discord], depends: {primary_messenger: {Discord: {Daily: 30}}}}
+      - {items_in_category: phone_apps, depends: {daily_screen_time: {<2h: {Never: 3, Daily: 0.2}, 6h+: {Daily: 3, Never: 0.3}}, digital_literacy: {Very low: {Never: 5}}}}
+      - {items: [hike, park_visit], depends: {outdoor_affinity: {High: {Often: 3}, Low: {Never: 3}}}}
+      - {items: [cooking_hobby], depends: {main_hobby: {Cooking: {Often: 8}}}}
+      - {items: [music_practice], depends: {main_hobby: {Music: {Often: 8}}}}
+      - {items: [crafts], depends: {main_hobby: {Crafts: {Often: 8}}}}
+      - {items: [photography], depends: {main_hobby: {Photography: {Often: 8}}}}
+      - {items: [side_project_coding], depends: {main_hobby: {Coding: {Often: 8}}}}
+      - {items: [board_games], depends: {main_hobby: {Board games: {Often: 8}}}}
+      - {items: [host_guests], depends: {hosting: {Never: {Never: 100}, Often: {Often: 5}}}}
+      - {items: [visit_friends, call_family], depends: {social_frequency: {Rarely: {Never: 3, Rarely: 3}, Several times a week: {Often: 5}}}}
+
+  sesslen:                   # sesslen_<action_id>: how long a typical session lasts vs the population
+    source: catalog_actions
+    group: session_length
+    values: {Much shorter: 1, Shorter: 3, Typical: 7, Longer: 3, Much longer: 1}
+    description: "typical session length for {item} compared with most people"
+    drivers:
+      - {items: [watch_tv, streaming_show], depends: {tv_habit: {Heavy: {Longer: 3, Much longer: 3}, Light: {Shorter: 3}}}}
+      - {items: [video_games], depends: {gaming_habit: {Hardcore: {Much longer: 5, Longer: 3}}}}
+      - {items_in_category: phone_apps, depends: {daily_screen_time: {6h+: {Longer: 3, Much longer: 2}, <2h: {Shorter: 3, Much shorter: 2}}, patience_with_tech: {Very low: {Shorter: 2}}}}
+      - {items: [sleep_night], depends: {sleep_duration_typical: {<6h: {Much shorter: 6, Shorter: 4}, 6-7h: {Shorter: 3}, 8h+: {Longer: 4}}}}
+      - {items: [breakfast, lunch, dinner], depends: {age_bracket: {75+: {Longer: 2.5}}, morning_routine: {Rushed: {Shorter: 3}}}}
+      - {items_in_category: social, depends: {social_battery: {Strong extrovert: {Longer: 3}, Strong introvert: {Shorter: 3}}}}
+      - {items_in_category: hobbies, depends: {hobby_intensity: {Obsessive: {Much longer: 4}, Dedicated: {Longer: 3}, Dabbler: {Shorter: 3}}}}
+
+  daypart:                   # daypart_<category>: preferred time of day
+    source: catalog_categories
+    group: daypart_preference
+    values: {No preference: 6, Morning: 2, Afternoon: 2, Evening: 2, Late night: 1}
+    description: "preferred time of day for {item} activities"
+
+  interest:                  # interest_<topic>
+    group: interests
+    values: {Passionate: 1, Interested: 3, Neutral: 6, Uninterested: 3}
+    description: "interest in {item}"
+    items: [cooking, baking, nutrition, fitness, running, yoga, cycling, hiking, camping, fishing, hunting,
+            gardening, home_improvement, interior_design, real_estate, personal_finance, investing,
+            crypto, entrepreneurship, career_growth, parenting, education, history, politics,
+            economics, science, space, technology, ai, programming, gadgets, video_games, board_games,
+            anime, comics, movies, tv_series, documentaries, theater, music_pop, music_hiphop,
+            music_rock, music_country, music_classical, music_latin, concerts, podcasts, books_fiction,
+            books_nonfiction, poetry, writing, photography, painting, crafts, knitting, fashion,
+            beauty, skincare, fitness_tracking, wellness, meditation, mental_health_awareness,
+            spirituality, religion, volunteering, environment, climate, animals, pets, wildlife,
+            travel, road_trips, luxury_travel, budget_travel, cars, motorcycles, aviation, boating,
+            football_us, basketball, baseball, soccer, hockey, tennis, golf, combat_sports,
+            motorsports, esports, fantasy_sports, sports_betting, lottery, coupons, deals,
+            online_shopping, thrifting, collecting, antiques, genealogy, local_news, world_news,
+            true_crime, celebrity_news, memes, social_media_trends, influencers, dating, weddings,
+            food_delivery, restaurants, coffee, wine, craft_beer, cocktails, vegan_food, bbq,
+            nightlife, dancing, karaoke, comedy, magic, puzzles, chess, language_learning,
+            self_improvement, productivity, minimalism, smart_home, diy_electronics, 3d_printing]
+
+  value:                     # value_<x>
+    group: values
+    values: {Core: 2, Important: 4, Moderate: 4, Low: 2}
+    description: "how much this person values {item}"
+    items: [family, career_success, wealth, health, freedom, security, adventure, tradition,
+            creativity, community, knowledge, recognition, power, pleasure, spirituality,
+            environment, honesty, loyalty, independence, fairness]
+
+  facet:                     # facet_<big five facet>
+    group: personality_facets
+    values: {Very low: 1, Low: 3, Average: 6, High: 3, Very high: 1}
+    description: "personality facet {item}"
+    items: [imagination, artistic_interests, emotionality, adventurousness, intellect, liberalism,
+            self_efficacy, orderliness, dutifulness, achievement_striving, self_discipline_facet, cautiousness,
+            friendliness, gregariousness, assertiveness, activity_level, excitement_seeking, cheerfulness,
+            trust, morality, altruism, cooperation, modesty, sympathy, anxiety, anger, depression_tendency,
+            self_consciousness, immoderation, vulnerability]
+
+  skill:                     # skill_<digital skill>
+    group: digital_skills
+    values: {None: 2, Basic: 4, Competent: 5, Expert: 2}
+    description: "skill level with {item}"
+    items: [email, web_search, online_banking, mobile_payments, video_calls, online_shopping,
+            social_media, photo_editing, spreadsheets, cloud_storage, password_manager, smart_home,
+            app_store, ride_hailing, food_delivery_apps, streaming_setup, ai_chatbots, maps_navigation,
+            online_forms, privacy_settings]
+    drivers:
+      - {items: "*", depends: {digital_literacy: {Very low: {None: 6, Expert: 0}, Low: {None: 3, Expert: 0.1}, High: {Expert: 3, None: 0.2}, Expert: {Expert: 8, None: 0}}}}

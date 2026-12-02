@@ -1,0 +1,27 @@
+# =====================================================================
+# GENERIC persona attributes added by the survey planner (AI). Loaded with
+# persona_schema.yaml every time, so they are part of the main persona.
+# Machine-written: review, edit or delete entries freely.
+# =====================================================================
+
+attributes:
+- id: pays_for_apps
+  description: whether the person already pays for apps or app subscriptions
+  values:
+    Never pays for apps: 45
+    Pays for one or two: 40
+    Pays for several: 15
+  depends:
+    frugality:
+      Frugal saver:
+        Never pays for apps: 2.0
+        Pays for several: 0.4
+      Splurger:
+        Pays for several: 3.0
+    subscription_count:
+      0-2:
+        Never pays for apps: 2.0
+      10+:
+        Pays for several: 3.0
+  group: survey
+  added_for: Would you buy a phone with buy now pay later?

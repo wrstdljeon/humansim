@@ -1,0 +1,90 @@
+# =====================================================================
+# SIMULATION RUN + TRENDS (new behaviors appearing over time)
+# =====================================================================
+
+n_users: 1000
+days: 14
+seed: 42
+start_date: "2026-11-30"   # a Monday
+write_events_csv: true
+
+# ---------------------------------------------------------------------
+# WHERE USERS COME FROM
+#   schema    sample personas from config/persona_schema.yaml (~550 attributes),
+#             then a compiler turns each persona into dwell times + actions (default)
+#   folder    persona_*.yaml files (e.g. MatrAIx personas), same compiler
+#   populace  start each person from a real-looking US adult in POPULACE
+#             (data/populace/persons.parquet; run build_populace.py first). Census
+#             demographics and survey-based traits are pinned via
+#             config/populace/persona_map.yaml; the rest is sampled consistently;
+#             their real survey answers are kept for survey mode
+#   archetype old behavior: sample users directly from archetypes.yaml
+# ---------------------------------------------------------------------
+persona_source: populace     # falls back to schema if data/populace/persons.parquet is missing
+populace:
+  persons: data/populace/persons.parquet
+  rhythm:                     # real daily rhythm from each person's matched ATUS diaries
+    enabled: true             # false = the old chronotype shift for everyone
+    blend: 0.3                # weight of the all-diary average (0.3 tested best; 1 = half the person's day, half average)
+
+personas:
+  compiler: mock              # mock (free rules) | anthropic (LLM decides per persona)
+  model: claude-haiku-4-5     # used when compiler: anthropic
+  attributes: informative     # informative (skip middle-of-the-road values) | all
+  max_workers: 8              # parallel LLM calls
+  budget_usd: 5               # refuse to start if the estimated compile cost is higher
+  cache: cache/persona_profiles.json   # each persona is compiled once
+  dataset_dir: ""             # for persona_source: folder
+
+# ---------------------------------------------------------------------
+# REAL WEB / APP ACCESS via the MatrAIx Playground (MIT, open source)
+# OFF by default: everything is statistical and costs nothing.
+# ON: a sampled fraction of *trigger* actions is handed to a MatrAIx persona
+# agent that operates a real browser (Docker) or app (use.computer for
+# macOS/iOS). Every agent session costs LLM tokens. See README for setup.
+# ---------------------------------------------------------------------
+is_allow_agent_to_access_web_app: false
+
+agent_ui:
+  matraix_repo: ~/MatrAIx-Persona-8B       # your local clone, installed per its README
+  persona_dataset: persona/datasets/matraix-persona-dev-sample
+  model: anthropic/claude-sonnet-4-6
+  sample_rate: 0.02          # fraction of trigger moments that become real sessions
+  max_sessions: 10           # hard cap per run (cost guard)
+  session_timeout_sec: 1800
+  dry_run: false             # true = build tasks + commands, do not run agents
+  triggers:
+    browse_shop_site:        # humansim action that opens a real website
+      task: application/tasks/example-web-browser-use_laptop-choice
+      agent: persona-browser-use
+      output_file: laptop_choice.json
+      outcome_field: decision_outcome
+      dwell_source: statistical    # or agent_wall_clock (+ wall_clock_scale)
+      effects:                     # how the real outcome changes future behavior
+        selected: {pref_mult: {browse_shop_site: 1.15, app_shopping: 1.1}}
+        _failure: {pref_mult: {browse_shop_site: 0.7}}
+
+# Trends are how a NEW behavior pattern enters the population.
+#   type: adoption  -> users adopt an action over time (Bass diffusion):
+#        daily_prob = p[archetype] + q * current_adopter_share
+#        `action:` defines a brand-new catalog action inline (same fields as
+#        actions.yaml); or use `target:` to spread an EXISTING action.
+#        substitutes: adopters' preference for these actions is multiplied
+#        abandon_per_day: adopters may drop it again
+#   type: drift     -> preference for an existing action changes daily
+trends:
+  - id: loop_app_launch
+    type: adoption
+    launch_day: 3
+    action: {id: app_loop, cat: phone_apps, mean: 16, sd: 12, profile: evening, w: 0.8,
+             optional: true, tags: [app, social_media, short_video]}
+    p: {default: 0.004, college_student: 0.03, freelancer_creator: 0.03, retiree: 0.0005}
+    q: 0.25
+    substitutes: {app_tiktok: 0.6, app_instagram: 0.85}
+    abandon_per_day: 0.01
+
+  - id: ai_assistant_habit
+    type: drift
+    target: app_ai_assistant
+    start_day: 0
+    daily_factor: 1.03        # +3% preference per day among users who have it

@@ -1,0 +1,52 @@
+# =====================================================================
+# Real, public A/B tests for ab_bench.py: "predict what a change does".
+# Each test: real users randomly split into a control and one or more changes.
+# Segments must be facts known BEFORE the test (never outcomes).
+# =====================================================================
+tests:
+  cookie_cats:
+    name: "Cookie Cats (mobile puzzle game by Tactile Entertainment), 90,189 new players"
+    url: "https://raw.githubusercontent.com/robguilarr/ab_testing_cookie_cats/main/datasets/cookie_cats.csv"
+    save: data/ab/cookie_cats.csv
+    product: >-
+      A free-to-play "connect three" mobile puzzle game. Players progress through levels. At certain
+      levels a gate forces the player to wait a while or make an in-app purchase before continuing.
+    arm_col: version
+    control: {value: gate_30, desc: "The first gate is at level 30."}
+    arms:
+      gate_40: "The first gate is moved later, from level 30 to level 40."
+    metrics:
+      retention_1: "Share of new players who played again 1 day after installing"
+      retention_7: "Share of new players who played again 7 days after installing"
+    segments: {}            # the public file has nothing known before install
+
+  hillstrom:
+    name: "MineThatData e-mail test (Kevin Hillstrom, 2008), 64,000 customers of an online retailer"
+    url: "http://www.minethatdata.com/Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv"
+    save: data/ab/hillstrom.csv
+    product: >-
+      A US online and catalog retailer selling both men's and women's merchandise. Everyone in the
+      test bought something in the past 12 months. Outcomes are measured over the 2 weeks after the e-mail.
+    arm_col: segment
+    control: {value: "No E-Mail", desc: "No e-mail is sent."}
+    arms:
+      "Mens E-Mail": "A promotional e-mail featuring men's merchandise is sent."
+      "Womens E-Mail": "A promotional e-mail featuring women's merchandise is sent."
+    metrics:
+      visit: "Share of customers who visited the website in the 2 weeks after"
+      conversion: "Share of customers who bought something in the 2 weeks after"
+    segments:               # column -> {value in data: readable label}
+      womens: {0: "did not buy women's merchandise last year", 1: "bought women's merchandise last year"}
+      mens: {0: "did not buy men's merchandise last year", 1: "bought men's merchandise last year"}
+      newbie: {0: "customer for over a year", 1: "new customer (first purchase in the last 12 months)"}
+      channel: {Phone: "bought by phone last year", Web: "bought on the website last year",
+                Multichannel: "bought by phone and website last year"}
+      zip_code: {Urban: "lives in an urban area", Surburban: "lives in a suburban area", Rural: "lives in a rural area"}
+      history_segment:
+        "1) $0 - $100": "spent under $100 last year"
+        "2) $100 - $200": "spent $100-200 last year"
+        "3) $200 - $350": "spent $200-350 last year"
+        "4) $350 - $500": "spent $350-500 last year"
+        "5) $500 - $750": "spent $500-750 last year"
+        "6) $750 - $1,000": "spent $750-1,000 last year"
+        "7) $1,000 +": "spent over $1,000 last year"

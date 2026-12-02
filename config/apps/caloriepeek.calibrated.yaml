@@ -1,0 +1,220 @@
+# =====================================================================
+# CALIBRATED RULEBOOK (step 2 of 2). Written by calibrate.py
+#   started from: caloriepeek.ai.yaml    event log: fake_caloriepeek_events.csv (3,000 users)
+# `source: data` numbers were moved toward what real users did; `prior` is the
+# value before, `n` how many observations backed the change.
+# Persona effects are not in the log, so they keep their earlier values.
+# =====================================================================
+
+app: caloriepeek
+description: AI photo calorie tracker. Free trial for manual logging; photo logging needs Pro.
+price: 4.99
+reference_price: 4.99
+trial_days: 3
+screens:
+  dashboard:
+    desc: home screen with today's calorie rings and calories left
+    dwell:
+      mean:
+        value: 8.9897
+        source: data
+        prior: 15.7291
+        n: 44719
+      sd:
+        value: 8.0875
+        source: data
+        prior: 13.329
+        n: 44719
+  log_photo:
+    desc: take a photo of a meal and get an AI calorie estimate
+    requires_pro: true
+    logs_meal: true
+    dwell:
+      mean:
+        value: 21.9161
+        source: data
+        prior: 31.5083
+        n: 9198
+      sd:
+        value: 13.9059
+        source: data
+        prior: 24.1699
+        n: 9198
+  log_manual:
+    desc: type a meal name and its calories by hand
+    logs_meal: true
+    dwell:
+      mean:
+        value: 54.7208
+        source: data
+        prior: 64.7709
+        n: 7769
+      sd:
+        value: 39.5894
+        source: data
+        prior: 53.3371
+        n: 7769
+  meal_list:
+    desc: list of the meals logged today
+    dwell:
+      mean:
+        value: 7.9954
+        source: data
+        prior: 13.2154
+        n: 10559
+      sd:
+        value: 6.1101
+        source: data
+        prior: 11.418
+        n: 10559
+  settings:
+    desc: 'settings: daily budget, text size, subscription'
+    dwell:
+      mean:
+        value: 25.3274
+        source: data
+        prior: 23.9413
+        n: 1789
+      sd:
+        value: 20.6016
+        source: data
+        prior: 20.9959
+        n: 1789
+  paywall:
+    desc: 'subscription offer: start trial / upgrade / restore'
+    dwell:
+      mean:
+        value: 8.9375
+        source: data
+        prior: 13.2154
+        n: 13355
+      sd:
+        value: 7.0227
+        source: data
+        prior: 11.418
+        n: 13355
+start_screen: dashboard
+transitions:
+  dashboard:
+    probs:
+      log_photo: 0.3488
+      log_manual: 0.1525
+      meal_list: 0.1973
+      settings: 0.04
+      end: 0.2613
+    source: data
+    n: 44719
+  log_photo:
+    probs:
+      dashboard: 0.4582
+      log_photo: 0.1449
+      meal_list: 0.1471
+      end: 0.2498
+    source: data
+    n: 9198
+  log_manual:
+    probs:
+      dashboard: 0.601
+      log_manual: 0.0516
+      meal_list: 0.0494
+      end: 0.298
+    source: data
+    n: 7769
+  meal_list:
+    probs:
+      dashboard: 0.4881
+      log_manual: 0.0521
+      log_photo: 0.1542
+      end: 0.3056
+    source: data
+    n: 10559
+  settings:
+    probs:
+      paywall: 0.2487
+      dashboard: 0.4585
+      end: 0.2927
+    source: data
+    n: 1789
+usage:
+  sessions_per_active_day:
+    value: 2.5941
+    source: data
+    prior: 2.2
+    n: 9866
+  user_variation_shape: 3
+  hour_blocks:
+    probs:
+      5-9: 0.1198
+      9-12: 0.1309
+      12-15: 0.234
+      15-18: 0.1289
+      18-22: 0.3386
+      22-5: 0.0478
+    source: data
+    n: 23054
+retention:
+  day1:
+    value: 0.4022
+    source: data
+    prior: 0.2998
+    n: 61614
+  day7:
+    value: 0.1562
+    source: data
+    prior: 0.2545
+    n: 61614
+  subscriber_multiplier:
+    value: 2.8176
+    source: data
+    prior: 2.5
+    n: 9188
+  post_trial_multiplier:
+    value: 0.2449
+    source: data
+    prior: 0.3
+    n: 46821
+  max_daily: 0.95
+  note: day1/day7 are the base curve; set so overall retention matches the AI's 33% / 12%
+paywall:
+  constant:
+    value: -3.7618
+    source: data
+    prior: -4.4818
+    n: 13355
+  meals_effect:
+    value: 0.4795
+    source: data
+    prior: 0.8414
+    n: 13355
+  blocked_effect:
+    value: 0.8392
+    source: data
+    prior: 0.2294
+    n: 13355
+  price_coef:
+    value: -2.1929
+    source: data
+    prior: -1.3833
+    n: 13355
+  taste_sd: 0.7
+  price_sensitivity_by:
+    Low: 0.5
+    Medium: 1.0
+    High: 1.8
+  persona_effects:
+    tracks_calories:
+      Currently: 0.6
+      Tried before: 0.2
+      Never: -0.3
+    frugality:
+      Frugal saver: -0.4
+      Spender: 0.2
+      Splurger: 0.4
+    income_band:
+      Low: -0.3
+      High: 0.2
+  note: 'AI rates per 100 showings: {''light_trial'': 0.03, ''heavy_trial'': 0.1, ''trial_over'': 0.06, ''higher_price'':
+    0.02}; converted to per-person terms with attenuation 1.12 (persona + taste spread)'
+calibration:
+  prior_weight: 30
+  default_logodds_sd: 1.0

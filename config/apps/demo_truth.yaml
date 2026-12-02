@@ -1,0 +1,165 @@
+# =====================================================================
+# FAKE "REAL WORLD" FOR TESTING ONLY. Not real CaloriePeek data.
+# make_fake_log.py uses these hidden numbers to write a pretend event log,
+# so calibrate.py can be tested: does fixing the rulebook with the log move
+# the numbers toward these values, and predict held-out users better?
+# =====================================================================
+
+app: caloriepeek
+description: AI photo calorie tracker. Free trial for manual logging; photo logging needs Pro.
+price: 4.99
+reference_price: 4.99
+trial_days: 3
+screens:
+  dashboard:
+    desc: home screen with today's calorie rings and calories left
+    dwell:
+      mean:
+        value: 9
+        source: truth
+      sd:
+        value: 8
+        source: truth
+  log_photo:
+    desc: take a photo of a meal and get an AI calorie estimate
+    requires_pro: true
+    logs_meal: true
+    dwell:
+      mean:
+        value: 22
+        source: truth
+      sd:
+        value: 14
+        source: truth
+  log_manual:
+    desc: type a meal name and its calories by hand
+    logs_meal: true
+    dwell:
+      mean:
+        value: 55
+        source: truth
+      sd:
+        value: 40
+        source: truth
+  meal_list:
+    desc: list of the meals logged today
+    dwell:
+      mean:
+        value: 8
+        source: truth
+      sd:
+        value: 6
+        source: truth
+  settings:
+    desc: 'settings: daily budget, text size, subscription'
+    dwell:
+      mean:
+        value: 25
+        source: truth
+      sd:
+        value: 20
+        source: truth
+  paywall:
+    desc: 'subscription offer: start trial / upgrade / restore'
+    dwell:
+      mean:
+        value: 9
+        source: truth
+      sd:
+        value: 7
+        source: truth
+start_screen: dashboard
+transitions:
+  dashboard:
+    probs:
+      log_photo: 0.35
+      log_manual: 0.15
+      meal_list: 0.2
+      settings: 0.04
+      end: 0.26
+    source: truth
+  log_photo:
+    probs:
+      dashboard: 0.45
+      log_photo: 0.15
+      meal_list: 0.15
+      end: 0.25
+    source: truth
+  log_manual:
+    probs:
+      dashboard: 0.6
+      log_manual: 0.05
+      meal_list: 0.05
+      end: 0.3
+    source: truth
+  meal_list:
+    probs:
+      dashboard: 0.5
+      log_manual: 0.05
+      log_photo: 0.15
+      end: 0.3
+    source: truth
+  settings:
+    probs:
+      paywall: 0.25
+      dashboard: 0.45
+      end: 0.3
+    source: truth
+usage:
+  sessions_per_active_day:
+    value: 2.6
+    source: truth
+  user_variation_shape: 3
+  hour_blocks:
+    probs:
+      5-9: 0.12
+      9-12: 0.13
+      12-15: 0.25
+      15-18: 0.12
+      18-22: 0.33
+      22-5: 0.05
+    source: truth
+retention:
+  day1:
+    value: 0.38
+    source: truth
+  day7:
+    value: 0.14
+    source: truth
+  subscriber_multiplier:
+    value: 3.0
+    source: truth
+  post_trial_multiplier:
+    value: 0.25
+    source: truth
+  max_daily: 0.95
+paywall:
+  constant:
+    value: -3.6
+    source: truth
+  meals_effect:
+    value: 0.45
+    source: truth
+  blocked_effect:
+    value: 0.9
+    source: truth
+  price_coef:
+    value: -2.2
+    source: truth
+  taste_sd: 0.7
+  price_sensitivity_by:
+    Low: 0.5
+    Medium: 1.0
+    High: 1.8
+  persona_effects:
+    tracks_calories:
+      Currently: 0.6
+      Tried before: 0.2
+      Never: -0.3
+    frugality:
+      Frugal saver: -0.4
+      Spender: 0.2
+      Splurger: 0.4
+    income_band:
+      Low: -0.3
+      High: 0.2

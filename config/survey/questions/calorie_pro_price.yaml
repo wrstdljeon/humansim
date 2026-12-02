@@ -1,0 +1,7 @@
+# A survey question for survey.py. Options: list them most-positive first and set
+# ordered: true for scales (yes..no, agree..disagree); ordered: false for unordered choices.
+name: calorie_pro_price
+question: "Would you pay $6.99 per month for an AI app that estimates calories from a photo of your meal?"
+options: [Definitely yes, Probably yes, Probably no, Definitely no]
+ordered: true
+audience: {}            # e.g. {age_bracket: ["18-24", "25-34"]} to ask only some people

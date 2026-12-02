@@ -1,0 +1,137 @@
+# =====================================================================
+# DECISIONS: how a person chooses, as a score (utility).
+#
+#   score = constant
+#         + persona effects        (who you are; same rule for everyone)
+#         + item effects           (what is offered: format, author, reviews, shipping...)
+#         + interactions           (persona x item: genre vs your interests, used vs frugal...)
+#         + price term             (log of price vs reference, scaled by price sensitivity)
+#         + context                (time of day ...)
+#         + personal taste         (drawn once per person, kept)
+#   P(buy) = sigmoid(score / temperature)        (temperature = how random choices are)
+#
+# Effects are on the log-odds scale: +0.7 roughly doubles the odds of buying.
+# All values are ILLUSTRATIVE DEFAULTS. Calibrate with real data
+# (sales by price and attributes, A/B tests, published elasticities).
+# =====================================================================
+
+book_purchase:
+  description: "Sees a book offer and decides whether to buy it now"
+  item_type: book
+  constant: -2.6
+
+  persona_effects:
+    reading_habit:   {Never: -2.0, Rarely: -0.7, Weekly: 0.6, Daily: 1.2}
+    shopping_style:  {Impulse buyer: 0.5, Researcher: -0.2, Minimalist: -0.6, Bargain hunter: 0.2}
+    frugality:       {Frugal saver: -0.4, Spender: 0.3, Splurger: 0.6}
+    income_band:     {Low: -0.3, High: 0.2}
+    online_shopping: {Rarely: -0.5, Weekly: 0.2, Daily: 0.4}
+
+  item_effects:
+    condition:        {Like new: -0.1, Used - good: -0.3, Used - worn: -0.8}
+    author_fame:      {Famous: 0.5, Known: 0.2, New voice: -0.1, Unknown: -0.4}
+    series:           {First in series: 0.1, Later in series: -0.6}
+    recency:          {New release: 0.3, Backlist: -0.2}
+    edition:          {Special edition: 0.1, Illustrated: 0.1}
+    language:         {Translated: -0.1}
+    adaptation:       {Movie or TV adaptation: 0.3}
+    cover_appeal:     {Striking: 0.3, Dated: -0.4}
+    price_ending:     {".99": 0.05}
+    discount_badge:   {10% off: 0.1, 25% off: 0.25, 50% off: 0.4}
+    bundle:           {Series bundle: -0.1, With audiobook: 0.1}
+    review_count:     {None: -0.6, 1-50: -0.2, 500-5k: 0.15, 5k+: 0.3}
+    bestseller_badge: {"Yes": 0.3}
+    award_winner:     {"Yes": 0.2}
+    social_proof:     {Friends liked it: 0.5, Trending: 0.2}
+    recommendation_source: {Ad: -0.3, Friend: 0.6, Influencer: 0.2, Bestseller list: 0.2}
+    sample_available: {"Yes": 0.15}
+    seller_type:      {Independent bookstore: 0.05, Marketplace seller: -0.3, Author direct: -0.1}
+    seller_rating:    {Good: -0.1, Mixed: -0.7, No rating: -0.5}
+    shipping:         {Paid: -0.5, Local pickup: -0.3, Instant: 0.2}
+    delivery_days:    {Same day: 0.2, 3-5 days: -0.2, 1-2 weeks: -0.7}
+    return_policy:    {Paid returns: -0.15, No returns: -0.35}
+    maturity:         {Mature: -0.05}
+
+  # numeric item traits: effect = per_unit * (value - center), optionally scaled by a persona trait
+  numeric_effects:
+    rating_stars: {center: 4.0, per_unit: 0.8,
+                   scale_by: {attr: shopping_style, Researcher: 1.6, Impulse buyer: 0.6, Brand loyal: 0.8}}
+
+  # persona x item interactions
+  interest_match:          # genre fits the person's interests (best matching interest counts)
+    item_trait: genre
+    map:
+      Literary fiction: [books_fiction, writing]
+      Thriller: [books_fiction, true_crime]
+      Mystery: [books_fiction, true_crime, puzzles]
+      Romance: [books_fiction, dating, weddings]
+      Sci-fi & fantasy: [books_fiction, space, anime, video_games]
+      Self-help: [self_improvement, productivity, wellness]
+      Biography: [books_nonfiction, history]
+      History: [history, books_nonfiction]
+      Business: [entrepreneurship, career_growth, investing]
+      Cookbook: [cooking, baking]
+      Kids: [parenting]
+      Poetry: [poetry, writing]
+    effects: {Passionate: 1.4, Interested: 0.6, Neutral: 0.0, Uninterested: -1.2}
+  interactions:
+    - {item: condition, persona: frugality,
+       table: {Frugal saver: {Used - good: 0.5, Used - worn: 0.3, Like new: 0.3}, Splurger: {Used - good: -0.4, Used - worn: -0.6}}}
+    - {item: condition, persona: interest_thrifting,
+       table: {Passionate: {Used - good: 0.5, Used - worn: 0.4, Like new: 0.3}, Interested: {Used - good: 0.2}}}
+    - {item: format, persona: daily_screen_time,
+       table: {6h+: {Ebook: 0.4}, 4-6h: {Ebook: 0.2}, <2h: {Ebook: -0.6, Audiobook: -0.3}}}
+    - {item: format, persona: podcast_habit,
+       table: {Daily: {Audiobook: 0.7}, Weekly: {Audiobook: 0.3}, Never: {Audiobook: -0.8}}}
+    - {item: format, persona: digital_literacy,
+       table: {Very low: {Ebook: -1.0, Audiobook: -0.6}, Low: {Ebook: -0.4}}}
+    - {item: format, persona: income_band,
+       table: {Low: {Hardcover: -0.4}, High: {Hardcover: 0.3}}}
+    - {item: author_fame, persona: novelty_seeking,
+       table: {High: {New voice: 0.4, Unknown: 0.3, Famous: -0.1}, Low: {Famous: 0.3, Unknown: -0.3}}}
+    - {item: author_fame, persona: shopping_style,
+       table: {Brand loyal: {Famous: 0.5, Unknown: -0.5}}}
+    - {item: urgency, persona: shopping_style,
+       table: {Impulse buyer: {Limited-time deal: 0.6, Only 2 left: 0.5}, Researcher: {Limited-time deal: -0.2, Only 2 left: -0.1},
+               Bargain hunter: {Limited-time deal: 0.4}}}
+    - {item: discount_badge, persona: interest_deals,
+       table: {Passionate: {25% off: 0.4, 50% off: 0.6}, Interested: {25% off: 0.2, 50% off: 0.3}}}
+    - {item: delivery_days, persona: planning_style,
+       table: {Day-to-day: {3-5 days: -0.3, 1-2 weeks: -0.6}, Long-term planner: {1-2 weeks: 0.3}}}
+    - {item: signed_copy, persona: interest_collecting,
+       table: {Passionate: {"Yes": 1.0}, Interested: {"Yes": 0.4}}}
+    - {item: edition, persona: interest_collecting,
+       table: {Passionate: {First edition: 0.8, Special edition: 0.6}, Interested: {First edition: 0.3}}}
+    - {item: recommendation_source, persona: social_battery,
+       table: {Strong extrovert: {Friend: 0.3}, Strong introvert: {Friend: -0.1}}}
+    - {item: recommendation_source, persona: interest_influencers,
+       table: {Passionate: {Influencer: 0.6}, Uninterested: {Influencer: -0.5}}}
+    - {item: payment_options, persona: payment_preference,
+       table: {BNPL: {Pay later: 0.5}}}
+    - {item: sustainability, persona: value_environment,
+       table: {Core: {Recycled paper: 0.4, Carbon-neutral shipping: 0.3}, Important: {Recycled paper: 0.2}}}
+    - {item: recency, persona: value_tradition,
+       table: {Core: {Classic: 0.4, New release: -0.2}}}
+    - {item: maturity, persona: age_bracket,
+       table: {65-74: {Mature: -0.2}, 75+: {Mature: -0.3}}}
+    - {item: language, persona: facet_intellect,
+       table: {Very high: {Translated: 0.3}, High: {Translated: 0.15}}}
+
+  price:
+    # reference = crossed-out list_price when shown, else the usual price for that format
+    reference_by: {attr: format, Paperback: 12, Hardcover: 25, Ebook: 9, Audiobook: 20}
+    use_list_price: true
+    log_coef: -1.5            # effect = log_coef * sensitivity * ln(price / reference)
+    sensitivity_attr: price_sensitivity
+    sensitivity_by: {Low: 0.5, Medium: 1.0, High: 1.8}
+    frugality_extra: {Frugal saver: 0.4, Splurger: -0.3}   # added to sensitivity
+
+  context:
+    - {label: "late evening, more impulsive", hours: [21, 24], effect: 0.3, if: [chronotype, [Night owl]]}
+    - {label: "busy morning", hours: [6, 9], effect: -0.4}
+
+  personal_taste_sd: 0.6      # spread of individual taste among people with the same persona
+  temperature:
+    base: 1.0
+    attr: shopping_style
+    by: {Impulse buyer: 0.3, Researcher: -0.2}

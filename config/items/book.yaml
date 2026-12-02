@@ -1,0 +1,45 @@
+# =====================================================================
+# ITEM TYPE: book. Every trait an offer can have, its allowed values,
+# and the default (base) item. Experiments change any of these per arm.
+# Numeric traits: price, list_price (0 = no crossed-out price shown), rating_stars.
+# =====================================================================
+item_type: book
+traits:
+  # ---- the product ----------------------------------------------------
+  format:            {values: [Paperback, Hardcover, Ebook, Audiobook], default: Paperback}
+  condition:         {values: [New, Like new, Used - good, Used - worn], default: New}
+  genre:             {values: [Literary fiction, Thriller, Mystery, Romance, Sci-fi & fantasy, Self-help,
+                               Biography, History, Business, Cookbook, Kids, Poetry], default: Literary fiction}
+  author_fame:       {values: [Famous, Known, New voice, Unknown], default: Known}
+  series:            {values: [Standalone, First in series, Later in series], default: Standalone}
+  length:            {values: [Short, Medium, Long], default: Medium}
+  recency:           {values: [New release, Recent, Backlist, Classic], default: Recent}
+  edition:           {values: [Standard, First edition, Special edition, Illustrated], default: Standard}
+  signed_copy:       {values: ["No", "Yes"], default: "No"}
+  language:          {values: [Original English, Translated], default: Original English}
+  maturity:          {values: [General, Mature], default: General}
+  adaptation:        {values: [None, Movie or TV adaptation], default: None}
+  cover_appeal:      {values: [Striking, Average, Dated], default: Average}
+  # ---- price & deal ---------------------------------------------------
+  price:             {numeric: true, default: 10.0, min: 0.5, max: 200}
+  list_price:        {numeric: true, default: 0, min: 0, max: 400}     # crossed-out "was" price; 0 = none
+  price_ending:      {values: [".99", Round], default: ".99"}
+  discount_badge:    {values: [None, 10% off, 25% off, 50% off], default: None}
+  urgency:           {values: [None, Limited-time deal, Only 2 left], default: None}
+  bundle:            {values: [None, Series bundle, With audiobook], default: None}
+  payment_options:   {values: [Standard, Pay later, Points accepted], default: Standard}
+  # ---- trust & social proof -------------------------------------------
+  rating_stars:      {numeric: true, default: 4.2, min: 1, max: 5}
+  review_count:      {values: [None, 1-50, 50-500, 500-5k, 5k+], default: 50-500}
+  bestseller_badge:  {values: ["No", "Yes"], default: "No"}
+  award_winner:      {values: ["No", "Yes"], default: "No"}
+  social_proof:      {values: [None, Friends liked it, Trending], default: None}
+  recommendation_source: {values: [Ad, Algorithm, Friend, Influencer, Bestseller list], default: Algorithm}
+  sample_available:  {values: ["No", "Yes"], default: "No"}
+  # ---- seller & delivery ----------------------------------------------
+  seller_type:       {values: [Major retailer, Independent bookstore, Marketplace seller, Author direct], default: Major retailer}
+  seller_rating:     {values: [Excellent, Good, Mixed, No rating], default: Excellent}
+  shipping:          {values: [Free, Paid, Local pickup, Instant], default: Free}
+  delivery_days:     {values: [Same day, 1-2 days, 3-5 days, 1-2 weeks], default: 1-2 days}
+  return_policy:     {values: [Free returns, Paid returns, No returns], default: Free returns}
+  sustainability:    {values: [None, Recycled paper, Carbon-neutral shipping], default: None}

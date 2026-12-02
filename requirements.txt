@@ -1,0 +1,7 @@
+pyyaml>=6
+numpy>=1.24
+scipy>=1.10        # calibrate.py
+# optional: anthropic>=0.40  (persona compiler / LLM policies)
+pandas>=2.0       # populace
+pyarrow>=14       # populace
+pyreadstat>=1.2   # populace (GSS, SHED Stata files)

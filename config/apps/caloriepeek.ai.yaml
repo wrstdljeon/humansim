@@ -1,0 +1,202 @@
+# =====================================================================
+# AI-FILLED RULEBOOK (step 1 of 2). Written by llm_priors.py from caloriepeek.yaml
+#   backend: mock
+# Numbers marked `source: llm` came from the AI's answers, once. Simulations
+# read this file without calling the AI again. Next: fix it with real data:
+#   python calibrate.py --app caloriepeek.ai.yaml --events <your_event_log.csv>
+# =====================================================================
+
+app: caloriepeek
+description: AI photo calorie tracker. Free trial for manual logging; photo logging needs Pro.
+price: 4.99
+reference_price: 4.99
+trial_days: 3
+screens:
+  dashboard:
+    desc: home screen with today's calorie rings and calories left
+    dwell:
+      mean:
+        value: 15.7291
+        low: 7.8646
+        high: 31.4583
+        source: llm
+      sd:
+        value: 13.329
+        source: llm
+  log_photo:
+    desc: take a photo of a meal and get an AI calorie estimate
+    requires_pro: true
+    logs_meal: true
+    dwell:
+      mean:
+        value: 31.5083
+        low: 15.7541
+        high: 63.0166
+        source: llm
+      sd:
+        value: 24.1699
+        source: llm
+  log_manual:
+    desc: type a meal name and its calories by hand
+    logs_meal: true
+    dwell:
+      mean:
+        value: 64.7709
+        low: 32.3854
+        high: 129.5418
+        source: llm
+      sd:
+        value: 53.3371
+        source: llm
+  meal_list:
+    desc: list of the meals logged today
+    dwell:
+      mean:
+        value: 13.2154
+        low: 6.6077
+        high: 26.4309
+        source: llm
+      sd:
+        value: 11.418
+        source: llm
+  settings:
+    desc: 'settings: daily budget, text size, subscription'
+    dwell:
+      mean:
+        value: 23.9413
+        low: 11.9706
+        high: 47.8825
+        source: llm
+      sd:
+        value: 20.9959
+        source: llm
+  paywall:
+    desc: 'subscription offer: start trial / upgrade / restore'
+    dwell:
+      mean:
+        value: 13.2154
+        low: 6.6077
+        high: 26.4309
+        source: llm
+      sd:
+        value: 11.418
+        source: llm
+start_screen: dashboard
+transitions:
+  dashboard:
+    probs:
+      log_photo: 0.3
+      log_manual: 0.2
+      meal_list: 0.15
+      settings: 0.05
+      end: 0.3
+    source: llm
+  log_photo:
+    probs:
+      dashboard: 0.55
+      log_photo: 0.1
+      meal_list: 0.12
+      end: 0.23
+    source: llm
+  log_manual:
+    probs:
+      dashboard: 0.55
+      log_manual: 0.08
+      meal_list: 0.1
+      end: 0.27
+    source: llm
+  meal_list:
+    probs:
+      dashboard: 0.45
+      log_manual: 0.08
+      log_photo: 0.12
+      end: 0.35
+    source: llm
+  settings:
+    probs:
+      paywall: 0.18
+      dashboard: 0.47
+      end: 0.35
+    source: llm
+usage:
+  sessions_per_active_day:
+    value: 2.2
+    low: 1.2
+    high: 4.0
+    source: llm
+  user_variation_shape: 3
+  hour_blocks:
+    probs:
+      5-9: 0.18
+      9-12: 0.14
+      12-15: 0.24
+      15-18: 0.11
+      18-22: 0.28
+      22-5: 0.05
+    source: llm
+retention:
+  day1:
+    value: 0.2998
+    low: 0.1817
+    high: 0.4089
+    source: llm
+  day7:
+    value: 0.2545
+    low: 0.1272
+    high: 0.4242
+    source: llm
+  subscriber_multiplier:
+    value: 2.5
+    low: 1.5
+    high: 4.0
+    source: llm
+  post_trial_multiplier:
+    value: 0.3
+    low: 0.1
+    high: 0.6
+    source: llm
+  max_daily: 0.95
+  note: day1/day7 are the base curve; set so overall retention matches the AI's 33% / 12%
+paywall:
+  constant:
+    value: -4.4818
+    low: -5.7368
+    high: -3.3224
+    source: llm
+  meals_effect:
+    value: 0.8414
+    low: 0.0414
+    high: 1.6414
+    source: llm
+  blocked_effect:
+    value: 0.2294
+    low: -0.5706
+    high: 1.0294
+    source: llm
+  price_coef:
+    value: -1.3833
+    low: -2.1833
+    high: -0.5833
+    source: llm
+  taste_sd: 0.7
+  price_sensitivity_by:
+    Low: 0.5
+    Medium: 1.0
+    High: 1.8
+  persona_effects:
+    tracks_calories:
+      Currently: 0.6
+      Tried before: 0.2
+      Never: -0.3
+    frugality:
+      Frugal saver: -0.4
+      Spender: 0.2
+      Splurger: 0.4
+    income_band:
+      Low: -0.3
+      High: 0.2
+  note: 'AI rates per 100 showings: {''light_trial'': 0.03, ''heavy_trial'': 0.1, ''trial_over'': 0.06, ''higher_price'':
+    0.02}; converted to per-person terms with attenuation 1.12 (persona + taste spread)'
+calibration:
+  prior_weight: 30
+  default_logodds_sd: 1.0

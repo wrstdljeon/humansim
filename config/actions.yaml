@@ -1,0 +1,196 @@
+# =====================================================================
+# ACTION CATALOG — every possible human action is one line here.
+#
+# To add a new behavior (e.g. a new popular app), add one line under
+# `actions:`. Nothing else is required: transitions come from the
+# category affinity matrix (transitions.yaml) + time-of-day profile.
+#
+# Fields (only id, cat, mean, sd, profile are required):
+#   id          unique action id
+#   cat         category (must appear in transitions.yaml categories)
+#   mean, sd    population baseline dwell time in MINUTES
+#               (each user gets their own mean/sd sampled around this)
+#   profile     time-of-day profile name (see `profiles:`)
+#   w           base attractiveness weight            (default 1)
+#   weekend     multiplier on Sat/Sun                 (default 1)
+#   cooldown    minutes before the action can START again (default 0)
+#   min, max    dwell clip in minutes                 (default 1, mean+6*sd)
+#   optional    true = user adopts it with a probability (see archetypes)
+#   group       adoption unit: actions sharing a group are adopted together
+#   tags        free labels; archetypes can set adoption prob by tag
+#   next        {action_id: multiplier} — boost specific follow-ups
+#   enter/exit  enter a context (e.g. away_at_work) / return home
+#   circadian   false = ignore the global night-time damping (sleep)
+#   repeatable  true = may follow itself directly
+# =====================================================================
+
+profiles:            # hour ranges [start, end, weight]; other hours = default
+  anytime:      {default: 1}
+  daytime:      {default: 0.15, ranges: [[8, 21, 1]]}
+  morning:      {default: 0.1,  ranges: [[6, 11, 1.5]]}
+  wake:         {default: 0.01, ranges: [[5, 6, 1], [6, 9, 4], [9, 11, 1.5]]}
+  breakfast:    {default: 0.01, ranges: [[6, 8, 3], [8, 10, 3], [10, 11, 0.7]]}
+  lunch:        {default: 0.01, ranges: [[11, 12, 1.5], [12, 14, 4], [14, 15, 0.8]]}
+  afternoon:    {default: 0.1,  ranges: [[13, 17, 1.5]]}
+  dinner_prep:  {default: 0.01, ranges: [[16, 17, 1], [17, 19, 4], [19, 20, 1]]}
+  dinner:       {default: 0.01, ranges: [[17, 18, 1.5], [18, 20, 4], [20, 21, 1.5]]}
+  evening:      {default: 0.15, ranges: [[17, 20, 1.5], [20, 23, 2.5]]}
+  late_evening: {default: 0.02, ranges: [[20, 21, 0.7], [21, 23, 3], [23, 24, 2], [0, 1, 1]]}
+  night:        {default: 0.002, ranges: [[21, 22, 0.3], [22, 23, 2], [23, 24, 6], [0, 2, 8], [2, 5, 3]]}
+  workday:      {default: 0.005, ranges: [[7, 8, 0.5], [8, 9, 3], [9, 12, 6], [12, 13, 2], [13, 17, 6], [17, 18, 2], [18, 19, 0.4]]}
+  evening_shift: {default: 0.005, ranges: [[14, 15, 2], [15, 22, 6], [22, 23, 2]]}
+  commute_am:   {default: 0.002, ranges: [[6, 7, 1], [7, 9, 5], [9, 10, 1]]}
+  commute_pm:   {default: 0.002, ranges: [[16, 17, 2], [17, 19, 5], [19, 20, 1]]}
+  shift_in:     {default: 0.002, ranges: [[13, 15, 5]]}
+  shift_out:    {default: 0.002, ranges: [[22, 24, 5]]}
+  school_am:    {default: 0.0,  ranges: [[7, 9, 5]]}
+  school_pm:    {default: 0.0,  ranges: [[14, 16, 5]]}
+  kids_bed:     {default: 0.01, ranges: [[19, 21, 5]]}
+  class_hours:  {default: 0.005, ranges: [[9, 12, 4], [13, 17, 3]]}
+
+actions:
+  # ---- sleep --------------------------------------------------------
+  - {id: sleep_night, cat: sleep, mean: 475, sd: 60, min: 180, profile: night, w: 8, cooldown: 900, circadian: false}
+  - {id: nap, cat: sleep, mean: 30, sd: 15, profile: afternoon, weekend: 1.8, cooldown: 600, optional: true}
+
+  # ---- personal care ------------------------------------------------
+  - {id: bathroom_morning, cat: personal_care, mean: 15, sd: 6, profile: wake, w: 6, cooldown: 900}
+  - {id: shower, cat: personal_care, mean: 12, sd: 5, profile: morning, w: 2, cooldown: 600}
+  - {id: get_dressed, cat: personal_care, mean: 8, sd: 3, profile: wake, w: 3, cooldown: 900}
+  - {id: grooming_skincare, cat: personal_care, mean: 10, sd: 5, profile: morning, cooldown: 600, optional: true}
+  - {id: toilet_break, cat: personal_care, mean: 5, sd: 2, profile: anytime, w: 0.6, cooldown: 90}
+  - {id: bedtime_routine, cat: personal_care, mean: 15, sd: 6, profile: late_evening, w: 3, cooldown: 900, next: {sleep_night: 40}}
+  - {id: take_medication, cat: personal_care, mean: 2, sd: 1, profile: morning, cooldown: 900, optional: true}
+
+  # ---- eating -------------------------------------------------------
+  - {id: breakfast, cat: eating, mean: 15, sd: 7, profile: breakfast, w: 9, cooldown: 600}
+  - {id: coffee, cat: eating, mean: 10, sd: 5, profile: morning, w: 2, cooldown: 120}
+  - {id: lunch, cat: eating, mean: 30, sd: 12, profile: lunch, w: 16, cooldown: 600}
+  - {id: dinner, cat: eating, mean: 40, sd: 15, profile: dinner, w: 9, cooldown: 600}
+  - {id: snack, cat: eating, mean: 7, sd: 4, profile: daytime, w: 0.8, cooldown: 120}
+  - {id: eat_out, cat: eating, mean: 70, sd: 25, profile: evening, weekend: 2.5, cooldown: 1440, optional: true}
+
+  # ---- household ----------------------------------------------------
+  - {id: cook_dinner, cat: household, mean: 35, sd: 15, profile: dinner_prep, w: 4, cooldown: 600, next: {dinner: 30}}
+  - {id: order_delivery, cat: household, mean: 8, sd: 4, profile: dinner_prep, cooldown: 1440, optional: true, next: {dinner: 20}}
+  - {id: make_lunch, cat: household, mean: 10, sd: 5, profile: morning, cooldown: 900}
+  - {id: wash_dishes, cat: household, mean: 15, sd: 6, profile: evening, cooldown: 300}
+  - {id: laundry, cat: household, mean: 20, sd: 10, profile: daytime, weekend: 2.5, cooldown: 2880}
+  - {id: cleaning, cat: household, mean: 30, sd: 15, profile: daytime, weekend: 2.5, cooldown: 1440}
+  - {id: tidy_up, cat: household, mean: 10, sd: 5, profile: daytime, cooldown: 240}
+  - {id: take_out_trash, cat: household, mean: 4, sd: 2, profile: evening, cooldown: 1440}
+  - {id: bills_paperwork, cat: household, mean: 20, sd: 10, profile: daytime, w: 0.3, cooldown: 4320}
+  - {id: pet_care, cat: household, mean: 15, sd: 8, profile: daytime, cooldown: 300, optional: true, group: pet}
+  - {id: yard_work, cat: household, mean: 45, sd: 20, profile: daytime, weekend: 3, cooldown: 2880, optional: true, group: garden}
+  - {id: home_repair, cat: household, mean: 40, sd: 20, profile: daytime, weekend: 3, cooldown: 4320, optional: true}
+
+  # ---- work ---------------------------------------------------------
+  - {id: work_focus, cat: work, mean: 55, sd: 20, profile: workday, w: 6, weekend: 0.03, repeatable: true}
+  - {id: meeting, cat: work, mean: 40, sd: 20, profile: workday, w: 3, weekend: 0.02}
+  - {id: email_work, cat: work, mean: 15, sd: 8, profile: workday, w: 3.5, weekend: 0.05}
+  - {id: work_chat, cat: work, mean: 8, sd: 5, profile: workday, w: 3, weekend: 0.05}
+  - {id: work_admin, cat: work, mean: 20, sd: 10, profile: workday, w: 2, weekend: 0.03}
+  - {id: work_break, cat: work, mean: 10, sd: 5, profile: workday, w: 2, weekend: 0.0}
+
+  # ---- education ----------------------------------------------------
+  - {id: attend_class, cat: education, mean: 75, sd: 15, profile: class_hours, w: 8, weekend: 0.0, cooldown: 90}
+  - {id: study, cat: education, mean: 45, sd: 20, profile: evening, w: 3, cooldown: 60}
+  - {id: online_course, cat: education, mean: 30, sd: 15, profile: evening, optional: true}
+
+  # ---- commute / travel ---------------------------------------------
+  - {id: commute_to_work, cat: commute, mean: 30, sd: 15, profile: commute_am, w: 30, weekend: 0.03, cooldown: 900, enter: away_at_work, next: {work_focus: 5}}
+  - {id: commute_home, cat: commute, mean: 35, sd: 15, profile: commute_pm, w: 6, cooldown: 600, exit: true}
+  - {id: drive_errand, cat: commute, mean: 20, sd: 10, profile: daytime, w: 0.5, weekend: 2, cooldown: 240}
+  - {id: walk_somewhere, cat: commute, mean: 15, sd: 8, profile: daytime, w: 0.4, cooldown: 120}
+
+  # ---- shopping -----------------------------------------------------
+  - {id: grocery_shopping, cat: shopping, mean: 45, sd: 20, profile: daytime, w: 0.7, weekend: 2.5, cooldown: 2880}
+  - {id: browse_shop_site, cat: shopping, mean: 12, sd: 8, profile: evening, w: 0.4, weekend: 1.5, cooldown: 1440}
+  - {id: browse_store, cat: shopping, mean: 40, sd: 20, profile: daytime, weekend: 3, cooldown: 2880, optional: true}
+
+  # ---- childcare ----------------------------------------------------
+  - {id: kids_morning_routine, cat: childcare, mean: 30, sd: 10, profile: wake, w: 6, cooldown: 900}
+  - {id: school_dropoff, cat: childcare, mean: 20, sd: 8, profile: school_am, w: 10, weekend: 0.0, cooldown: 900, next: {commute_to_work: 8}}
+  - {id: school_pickup, cat: childcare, mean: 25, sd: 8, profile: school_pm, w: 4, weekend: 0.0, cooldown: 900}
+  - {id: play_with_kids, cat: childcare, mean: 30, sd: 15, profile: evening, w: 3, cooldown: 120}
+  - {id: kids_homework_help, cat: childcare, mean: 25, sd: 10, profile: evening, weekend: 0.3, cooldown: 900}
+  - {id: kids_bedtime, cat: childcare, mean: 30, sd: 10, profile: kids_bed, w: 6, cooldown: 900}
+
+  # ---- social -------------------------------------------------------
+  - {id: call_family, cat: social, mean: 15, sd: 10, profile: evening, w: 0.5, cooldown: 720}
+  - {id: text_messaging, cat: social, mean: 4, sd: 3, profile: anytime, w: 0.8, cooldown: 30}
+  - {id: family_time, cat: social, mean: 45, sd: 20, profile: evening, cooldown: 240}
+  - {id: visit_friends, cat: social, mean: 120, sd: 45, profile: evening, weekend: 3, cooldown: 2880}
+  - {id: date_night, cat: social, mean: 150, sd: 40, profile: evening, weekend: 3, cooldown: 4320, optional: true}
+  - {id: host_guests, cat: social, mean: 180, sd: 60, profile: evening, weekend: 4, cooldown: 10080, optional: true}
+
+  # ---- screen media (TV, consoles, reading) ---------------------------
+  - {id: watch_tv, cat: media_screen, mean: 60, sd: 30, profile: evening, w: 2}
+  - {id: streaming_show, cat: media_screen, mean: 50, sd: 25, profile: evening, w: 2, optional: true, group: streaming}
+  - {id: news_reading, cat: media_screen, mean: 15, sd: 8, profile: morning, cooldown: 600}
+  - {id: podcast, cat: media_screen, mean: 30, sd: 15, profile: daytime, optional: true}
+  - {id: video_games, cat: media_screen, mean: 60, sd: 30, profile: evening, optional: true, group: gaming}
+  - {id: read_book, cat: media_screen, mean: 30, sd: 15, profile: late_evening, optional: true, group: books}
+
+  # ---- phone apps ---------------------------------------------------
+  - {id: app_instagram, cat: phone_apps, mean: 9, sd: 7, profile: anytime, w: 0.6, optional: true, tags: [app, social_media]}
+  - {id: app_tiktok, cat: phone_apps, mean: 14, sd: 12, profile: evening, w: 0.7, optional: true, tags: [app, social_media, short_video]}
+  - {id: app_youtube, cat: phone_apps, mean: 12, sd: 10, profile: anytime, w: 0.6, optional: true, tags: [app, video]}
+  - {id: app_facebook, cat: phone_apps, mean: 8, sd: 6, profile: anytime, w: 0.5, optional: true, tags: [app, social_media]}
+  - {id: app_x, cat: phone_apps, mean: 7, sd: 6, profile: anytime, w: 0.4, optional: true, tags: [app, social_media]}
+  - {id: app_reddit, cat: phone_apps, mean: 12, sd: 10, profile: anytime, w: 0.4, optional: true, tags: [app, social_media]}
+  - {id: app_snapchat, cat: phone_apps, mean: 4, sd: 3, profile: anytime, w: 0.5, optional: true, tags: [app, social_media]}
+  - {id: app_whatsapp, cat: phone_apps, mean: 4, sd: 3, profile: anytime, w: 0.5, optional: true, tags: [app, messaging]}
+  - {id: app_discord, cat: phone_apps, mean: 10, sd: 8, profile: evening, w: 0.4, optional: true, tags: [app, messaging]}
+  - {id: app_email_personal, cat: phone_apps, mean: 5, sd: 3, profile: anytime, w: 0.5, cooldown: 60}
+  - {id: app_news, cat: phone_apps, mean: 6, sd: 4, profile: morning, w: 0.4, optional: true, tags: [app]}
+  - {id: app_mobile_game, cat: phone_apps, mean: 15, sd: 10, profile: anytime, w: 0.5, optional: true, tags: [app, games]}
+  - {id: app_shopping, cat: phone_apps, mean: 9, sd: 7, profile: evening, w: 0.3, optional: true, tags: [app]}
+  - {id: app_banking, cat: phone_apps, mean: 3, sd: 2, profile: anytime, w: 0.15, cooldown: 1440, optional: true, tags: [app]}
+  - {id: app_maps, cat: phone_apps, mean: 3, sd: 2, profile: daytime, w: 0.2, optional: true, tags: [app]}
+  - {id: app_music, cat: phone_apps, mean: 3, sd: 2, profile: anytime, w: 0.3, optional: true, tags: [app]}
+  - {id: app_ai_assistant, cat: phone_apps, mean: 6, sd: 5, profile: daytime, w: 0.3, optional: true, tags: [app, ai]}
+  - {id: app_linkedin, cat: phone_apps, mean: 5, sd: 4, profile: daytime, w: 0.2, optional: true, tags: [app, social_media]}
+  - {id: app_pinterest, cat: phone_apps, mean: 8, sd: 6, profile: evening, w: 0.3, optional: true, tags: [app, social_media]}
+  - {id: app_dating, cat: phone_apps, mean: 8, sd: 6, profile: evening, w: 0.3, optional: true, tags: [app, dating]}
+  - {id: app_fitness_tracker, cat: phone_apps, mean: 3, sd: 2, profile: morning, w: 0.3, optional: true, tags: [app, fitness]}
+  - {id: app_calorie_tracker, cat: phone_apps, mean: 2, sd: 1, profile: daytime, w: 0.3, cooldown: 120, optional: true, tags: [app, health_app]}
+
+  # ---- exercise -----------------------------------------------------
+  - {id: gym_workout, cat: exercise, mean: 60, sd: 15, profile: daytime, cooldown: 1200, optional: true, group: gym}
+  - {id: run_jog, cat: exercise, mean: 35, sd: 12, profile: morning, cooldown: 1200, optional: true, group: running}
+  - {id: walk_exercise, cat: exercise, mean: 30, sd: 12, profile: daytime, w: 0.6, cooldown: 600}
+  - {id: yoga, cat: exercise, mean: 30, sd: 10, profile: morning, cooldown: 1200, optional: true}
+  - {id: cycling, cat: exercise, mean: 45, sd: 20, profile: daytime, weekend: 2, cooldown: 1440, optional: true}
+  - {id: sports_league, cat: exercise, mean: 90, sd: 20, profile: evening, weekend: 3, cooldown: 4320, optional: true}
+  - {id: home_workout, cat: exercise, mean: 25, sd: 10, profile: morning, cooldown: 1200, optional: true}
+  - {id: stretching, cat: exercise, mean: 10, sd: 5, profile: morning, w: 0.5, cooldown: 600}
+  - {id: dog_walk, cat: exercise, mean: 25, sd: 10, profile: daytime, w: 2, cooldown: 300, optional: true, group: pet}
+
+  # ---- outdoor & hobbies --------------------------------------------
+  - {id: hike, cat: hobbies, mean: 150, sd: 60, profile: daytime, weekend: 5, cooldown: 4320, optional: true}
+  - {id: gardening, cat: hobbies, mean: 40, sd: 20, profile: daytime, weekend: 2, cooldown: 1440, optional: true, group: garden}
+  - {id: park_visit, cat: hobbies, mean: 60, sd: 30, profile: daytime, weekend: 3, cooldown: 1440}
+  - {id: cooking_hobby, cat: hobbies, mean: 60, sd: 30, profile: afternoon, weekend: 3, cooldown: 2880, optional: true}
+  - {id: music_practice, cat: hobbies, mean: 40, sd: 20, profile: evening, cooldown: 600, optional: true}
+  - {id: crafts, cat: hobbies, mean: 45, sd: 20, profile: evening, cooldown: 600, optional: true}
+  - {id: photography, cat: hobbies, mean: 60, sd: 30, profile: daytime, weekend: 3, cooldown: 2880, optional: true}
+  - {id: side_project_coding, cat: hobbies, mean: 60, sd: 30, profile: evening, cooldown: 600, optional: true}
+  - {id: journaling, cat: hobbies, mean: 10, sd: 5, profile: late_evening, cooldown: 900, optional: true}
+  - {id: board_games, cat: hobbies, mean: 60, sd: 30, profile: evening, weekend: 3, cooldown: 2880, optional: true}
+
+  # ---- religious / civic --------------------------------------------
+  - {id: religious_service, cat: civic, mean: 75, sd: 20, profile: morning, w: 0.4, weekend: 8, cooldown: 4320, optional: true, group: religion}
+  - {id: prayer_meditation, cat: civic, mean: 10, sd: 6, profile: morning, cooldown: 600, optional: true, group: religion}
+  - {id: volunteering, cat: civic, mean: 120, sd: 45, profile: daytime, weekend: 3, cooldown: 7200, optional: true}
+
+  # ---- errands & appointments ---------------------------------------
+  - {id: doctor_visit, cat: errands, mean: 60, sd: 25, profile: daytime, w: 0.05, weekend: 0.1, cooldown: 20160}
+  - {id: pharmacy, cat: errands, mean: 15, sd: 6, profile: daytime, w: 0.1, cooldown: 4320}
+  - {id: bank_post_office, cat: errands, mean: 20, sd: 10, profile: daytime, w: 0.1, weekend: 0.5, cooldown: 4320}
+  - {id: car_maintenance, cat: errands, mean: 60, sd: 30, profile: daytime, w: 0.03, cooldown: 20160}
+  - {id: haircut, cat: errands, mean: 40, sd: 10, profile: daytime, w: 0.03, weekend: 2, cooldown: 20160}
+
+  # ---- idle ---------------------------------------------------------
+  - {id: relax_couch, cat: idle, mean: 20, sd: 12, profile: evening, w: 0.8}
+  - {id: idle_rest, cat: idle, mean: 10, sd: 6, profile: anytime, w: 0.4}

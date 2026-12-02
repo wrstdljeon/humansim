@@ -1,0 +1,67 @@
+# =====================================================================
+# POPULACE -> humansim persona
+# With persona_source: populace (config/simulation.yaml), each simulated person starts as one
+# POPULACE person (data/populace/persons.parquet). The fields below pin that person's humansim
+# persona attributes; every other attribute (TikTok use, chronotype, ...) is then sampled from
+# persona_schema.yaml *consistent with* the pinned ones.
+#
+#   from:    POPULACE column
+#   values:  POPULACE value -> humansim value, or a list of allowed humansim values
+#            (the schema picks among them, consistent with the rest of the persona)
+#   bins/labels: for numbers (cut points, labels one longer than bins)
+# All POPULACE survey answers (gss_*, shed_*, nhanes_*) are also kept with each person for survey mode.
+# =====================================================================
+age_bracket: {from: age_band, copy: true}
+gender: {from: sex, values: {Female: Woman, Male: Man}}
+region: {from: region, values: {Northeast: US-Northeast, South: US-South, Midwest: US-Midwest, West: US-West}}
+education:
+  from: education
+  values: {"Less than high school": "High school or less", "High school": "High school or less",
+           "Some college/associate": "Some college", "Bachelor's": "Bachelor's", "Graduate degree": "Graduate degree"}
+income_band:
+  from: income_band
+  values: {"<$25k": Low, "$25-50k": Lower-middle, "$50-75k": Middle, "$75-100k": Middle,
+           "$100-150k": Upper-middle, "$150k+": High}
+relationship_status:
+  from: marital
+  values: {Married: Married, "Never married": [Single, Dating, Partnered], "Previously married": [Divorced, Widowed]}
+household_size: {from: household_size, number: true, bins: [2, 3, 5], labels: [Lives alone, 2 people, 3-4 people, 5+ people]}
+children_at_home:
+  from: children_in_household
+  values: {"No": None, "Yes": [Infant/toddler, School-age, Teens, Mixed ages]}
+employment:
+  from: employment
+  values: {"Working full-time": [Full-time, Self-employed], "Working part-time": Part-time,
+           "Not working": [Unemployed, Homemaker, Retired, Student]}
+work_location:
+  from: commute_mode
+  values: {"Worked from home": [Remote, Hybrid], "Car, truck or van": [On-site, Hybrid], Walked: [On-site, Hybrid],
+           Bus: [On-site, Hybrid], "Subway or elevated rail": [On-site, Hybrid], Bicycle: [On-site, Hybrid],
+           Other: [On-site, Hybrid], Taxicab: [On-site, Hybrid], "Light rail or streetcar": [On-site, Hybrid], Motorcycle: [On-site, Hybrid],
+           "Long-distance train or commuter rail": [On-site, Hybrid], Ferryboat: [On-site, Hybrid]}
+weekly_work_hours: {from: work_hours_week, number: true, bins: [20, 35, 45, 55], labels: ["<20", "20-34", "35-44", "45-54", "55+"]}
+sleep_duration_typical:
+  from: nhanes_sleep_weekday
+  values: {"<6 h": "<6h", "6-7 h": "6-7h", "7-8 h": "7-8h", "8-9 h": "8h+", "9+ h": "8h+"}
+exercise_frequency:
+  from: nhanes_active_level
+  values: {"Active (150+ min/wk)": [Weekly, Several times a week, Daily], "Some activity (<150 min/wk)": [Rarely, Weekly],
+           "Inactive": [Never, Rarely]}
+risk_tolerance: {from: shed_FL0, number: true, bins: [2, 5, 7], labels: [Very cautious, Cautious, Moderate, Risk-seeking]}
+privacy_concern:
+  from: shed_ppc21505
+  values: {"Not at all concerned": Low, "Slightly concerned": Low, "Somewhat concerned": Medium, "Very concerned": High}
+commute_mode:
+  from: commute_mode
+  values: {"Car, truck or van": Drive, Taxicab: Drive, Motorcycle: Drive, Bus: Transit, "Subway or elevated rail": Transit,
+           "Long-distance train or commuter rail": Transit, "Light rail or streetcar": Transit, Ferryboat: Transit,
+           Bicycle: Bike, Walked: Walk, "Worked from home": None/remote, Other: [Drive, Transit]}
+commute_minutes: {from: commute_minutes, number: true, bins: [15, 30, 60], labels: ["<15", "15-30", "30-60", "60+"]}
+# time use (ATUS, a typical day)
+tv_habit:
+  from: atus_screen
+  values: {"<1 h": [None, Light], "1-2 h": Light, "2-3 h": Moderate, "3-5 h": [Moderate, Heavy], "5+ h": Heavy}
+social_frequency:
+  from: atus_socializing
+  values: {"<15 min": [Rarely, Monthly], "15-45 min": [Monthly, Weekly], "45-90 min": [Weekly, Several times a week],
+           "90+ min": Several times a week}
